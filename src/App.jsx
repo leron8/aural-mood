@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react';
 import { auth, firestore } from './firebase.js';
-import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+import { signInAnonymously } from 'firebase/auth';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import useAudioEngine from './hooks/useAudioEngine.js';
 import moods from './audio/moods.json';
@@ -9,27 +9,16 @@ import MoodSelector from './components/MoodSelector.jsx';
 import SoundScene from './components/SoundScene.jsx';
 import ParticlesBackground from './components/ParticlesBackground.jsx';
 
+function getInitialMood() {
+  const lastMood = localStorage.getItem('auralmood:lastMood');
+  return lastMood && moods[lastMood] ? lastMood : 'calm';
+}
+
 function App() {
-  const [selectedMood, setSelectedMood] = useState('calm');
-  const [signedIn, setSignedIn] = useState(false);
-  const [sessionStart] = useState(() => Date.now());
+  const [selectedMood, setSelectedMood] = useState(getInitialMood);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const { engineReady, isLoading, isPlaying, playMood, stop, volume, setVolume } = useAudioEngine(moods);
+  const { isLoading, isPlaying, playMood, stop, volume, setVolume } = useAudioEngine(moods);
   const mood = useMemo(() => moods[selectedMood] || moods.calm, [selectedMood]);
-
-  useEffect(() => {
-    const lastMood = localStorage.getItem('auralmood:lastMood');
-    if (lastMood && moods[lastMood]) {
-      setSelectedMood(lastMood);
-    }
-  }, []);
-
-  // Auto-play mood on mount
-  useEffect(() => {
-    if (engineReady && selectedMood && !isPlaying) {
-      playMood(selectedMood);
-    }
-  }, [engineReady]);
 
   useEffect(() => {
     if (!auth) {
@@ -39,22 +28,20 @@ function App() {
     signInAnonymously(auth).catch((error) => {
       console.warn('Firebase anonymous sign-in failed', error);
     });
-
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setSignedIn(true);
-      }
-    });
-
-    return unsubscribe;
   }, []);
 
+  // Log how long the page was open. `pagehide` fires when the tab is closed,
+  // reloaded or navigated away (an unmount cleanup never runs in those cases).
+  // The write is best-effort: the browser may kill the page before it lands.
   useEffect(() => {
-    return () => {
-      if (!firestore) {
+    const sessionStart = Date.now();
+    let logged = false;
+
+    const logSessionDuration = () => {
+      if (logged || !firestore || !auth?.currentUser) {
         return;
       }
-
+      logged = true;
       const durationSeconds = Math.max(1, Math.round((Date.now() - sessionStart) / 1000));
       addDoc(collection(firestore, 'sessionDuration'), {
         durationSeconds,
@@ -63,10 +50,13 @@ function App() {
         // Firestore logging is best-effort for the MVP.
       });
     };
-  }, [sessionStart]);
+
+    window.addEventListener('pagehide', logSessionDuration);
+    return () => window.removeEventListener('pagehide', logSessionDuration);
+  }, []);
 
   const logMoodUsage = async (moodKey) => {
-    if (!firestore) {
+    if (!firestore || !auth?.currentUser) {
       return;
     }
 
@@ -123,7 +113,7 @@ function App() {
             <Heading size="2xl">AuralMood</Heading>
             <MoodSelector moods={moods} selectedMood={selectedMood} onSelect={handleMoodSelect} />
           </VStack>
-          <SoundScene mood={mood} isPlaying={isPlaying} onToggle={handleToggle} engineReady={!isLoading} volume={volume} onVolumeChange={setVolume} isTransitioning={isTransitioning} />
+          <SoundScene mood={mood} isPlaying={isPlaying} onToggle={handleToggle} isLoading={isLoading} volume={volume} onVolumeChange={setVolume} isTransitioning={isTransitioning} />
         </VStack>
       </Container>
     </Box>

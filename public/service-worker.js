@@ -1,43 +1,77 @@
-const CACHE_NAME = 'auralmood-v1';
-const OFFLINE_URL = '/';
-const ASSETS_TO_CACHE = [OFFLINE_URL, '/index.html', '/vite.svg', '/manifest.json'];
+// Bump the version when this file's caching logic changes. App code doesn't
+// need a bump: pages are network-first and Vite assets have hashed names.
+const CACHE_NAME = 'auralmood-v2';
+const APP_SHELL = ['/', '/manifest.json', '/favicon.svg', '/web-app-manifest-192x192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
       )
-    )
+      .then(() => self.clients.claim())
   );
 });
 
+async function putInCache(request, response) {
+  if (response.ok) {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+// Pages: always try the network so a new deploy shows up right away;
+// fall back to the cached shell when offline.
+async function networkFirstPage(request) {
+  try {
+    // cache: 'no-cache' revalidates with the server even if the HTTP cache has a copy.
+    const response = await fetch(request, { cache: 'no-cache' });
+    return await putInCache('/', response);
+  } catch {
+    return (await caches.match('/')) || Response.error();
+  }
+}
+
+// /assets/* files have content hashes in their names, so a cached copy is never stale.
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  return cached || putInCache(request, await fetch(request));
+}
+
+// Everything else (icons, images): serve the cache, refresh it in the background.
+async function staleWhileRevalidate(request) {
+  const cached = await caches.match(request);
+  const refresh = fetch(request)
+    .then((response) => putInCache(request, response))
+    .catch(() => cached);
+  return cached || refresh;
+}
+
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Only handle our own GET requests; Firebase, fonts, etc. go straight to the network.
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request)
-        .then((networkResponse) => {
-          return caches.open(CACHE_NAME).then((cache) => {
-            if (event.request.url.startsWith(self.location.origin)) {
-              cache.put(event.request, networkResponse.clone());
-            }
-            return networkResponse;
-          });
-        })
-        .catch(() => caches.match(OFFLINE_URL));
-    })
-  );
+  if (request.mode === 'navigate') {
+    event.respondWith(networkFirstPage(request));
+  } else if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(cacheFirst(request));
+  } else {
+    event.respondWith(staleWhileRevalidate(request));
+  }
 });

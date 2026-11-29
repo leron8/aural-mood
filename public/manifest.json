@@ -1,11 +1,27 @@
 {
   "short_name": "AuralMood",
   "name": "AuralMood Wellness Soundscape",
+  "description": "Mood-based ambient soundscapes to help you calm down, focus or fall asleep.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#06121f",
   "theme_color": "#1f5b73",
   "icons": [
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/web-app-manifest-192x192.png",
       "sizes": "192x192",

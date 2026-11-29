@@ -13,7 +13,8 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>
 );
 
-if ('serviceWorker' in navigator) {
+// Only in production builds: in dev a service worker would cache Vite's modules.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/service-worker.js')

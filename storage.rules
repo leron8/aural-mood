@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Ambient loops live under /sounds and are public, read-only assets.
+// Upload them from the Firebase console; clients can never write.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /sounds/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

@@ -1,25 +1,7 @@
-import { Box, Button, IconButton, Container, Flex, Heading, Text, VStack, Spinner } from '@chakra-ui/react';
+import { Box, IconButton, Container, Flex, Heading, Text, VStack, Spinner } from '@chakra-ui/react';
 import VolumeControl from './VolumeControl.jsx';
 
-// Helper function to adjust color brightness
-function adjustBrightness(color, amount) {
-  // Simple brightness adjustment for hex colors
-  const usePound = color[0] === '#';
-  const col = usePound ? color.slice(1) : color;
-
-  const num = parseInt(col, 16);
-  let r = (num >> 16) + amount;
-  let g = (num >> 8 & 0x00FF) + amount;
-  let b = (num & 0x0000FF) + amount;
-
-  r = r > 255 ? 255 : r < 0 ? 0 : r;
-  g = g > 255 ? 255 : g < 0 ? 0 : g;
-  b = b > 255 ? 255 : b < 0 ? 0 : b;
-
-  return (usePound ? '#' : '') + (r << 16 | g << 8 | b).toString(16);
-}
-
-export default function SoundScene({ mood, isPlaying, onToggle, engineReady, volume, onVolumeChange, isTransitioning }) {
+export default function SoundScene({ mood, isPlaying, onToggle, isLoading, volume, onVolumeChange, isTransitioning }) {
   return (
     <Box
       position="relative"
@@ -44,7 +26,7 @@ export default function SoundScene({ mood, isPlaying, onToggle, engineReady, vol
             </Text>
             <Flex direction="column" align="center" gap={3} width="100%">
                   <IconButton 
-                    aria-label="{isPlaying ? 'Stop' : 'Play'}" 
+                    aria-label={isPlaying ? 'Stop' : 'Play'} 
                     rounded="full" 
                     variant="ghost"
                     size="lg"
@@ -53,9 +35,9 @@ export default function SoundScene({ mood, isPlaying, onToggle, engineReady, vol
                     width={{ base: 'full', md: 'auto' }}
                     _hover={{ bg: 'none' }}
                     _active={{ bg: 'none' }}
-                    disabled={!engineReady || isTransitioning}
+                    disabled={isLoading || isTransitioning}
                   >
-                      {isTransitioning ? <Spinner size="lg" color="white" /> : <Text fontSize="6xl">{isPlaying ? '⏹️' : '▶️'}</Text>}
+                      {isLoading || isTransitioning ? <Spinner size="lg" color="white" /> : <Text fontSize="6xl">{isPlaying ? '⏹️' : '▶️'}</Text>}
                   </IconButton>
               <Box width={{ base: 'full', md: '300px' }} px={4}>
                 <VolumeControl volume={volume} onVolumeChange={onVolumeChange} />
