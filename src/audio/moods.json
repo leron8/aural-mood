@@ -31,14 +31,15 @@
         "max": 444,
         "rate": 0.05
       }
-    }
+    },
+    "photo": "/ocean.jpg"
   },
   "anxious": {
     "label": "Anxious",
     "emoji": "🌬️",
     "description": "Wind texture to help you breathe through stress.",
     "color": "#FF8A65",
-    "bgImage": "linear-gradient(180deg, #1c2a37 0%, #4b5765 100%)",
+    "bgImage": "radial-gradient(circle at 15% 20%, rgba(255,138,101,0.28), transparent 45%), radial-gradient(circle at 85% 75%, rgba(144,164,174,0.30), transparent 50%), linear-gradient(180deg, #1c2a37 0%, #4b5765 100%)",
     "particleColor": "#FFCCBC",
     "ambient": {
       "source": "noise",
@@ -67,12 +68,46 @@
       }
     }
   },
+  "focused": {
+    "label": "Focused",
+    "emoji": "💡",
+    "description": "Steady brown noise and a low, quiet tone to help you concentrate.",
+    "color": "#FFB300",
+    "bgImage": "radial-gradient(circle at 80% 15%, rgba(255,213,79,0.25), transparent 45%), radial-gradient(circle at 10% 90%, rgba(79,195,247,0.18), transparent 50%), linear-gradient(180deg, #0f1720 0%, #2a3a52 100%)",
+    "particleColor": "#FFF9C4",
+    "ambient": {
+      "source": "noise",
+      "noiseType": "brown",
+      "filterType": "lowpass",
+      "filterFrequency": 700,
+      "volume": -14,
+      "fadeIn": 4,
+      "fadeOut": 3,
+      "lfo": {
+        "target": "filterFrequency",
+        "min": 600,
+        "max": 850,
+        "rate": 0.06
+      }
+    },
+    "tone": {
+      "type": "sine",
+      "frequency": 220,
+      "volume": -34,
+      "lfo": {
+        "target": "volume",
+        "min": -40,
+        "max": -32,
+        "rate": 0.1
+      }
+    }
+  },
   "sleepy": {
     "label": "Sleepy",
     "emoji": "🌙",
     "description": "Slow pulse and warm waves to ease into rest.",
     "color": "#9575CD",
-    "bgImage": "linear-gradient(180deg, #06121f 0%, #1b3c62 100%)",
+    "bgImage": "linear-gradient(180deg, rgba(2, 6, 13, 0.82) 0%, rgba(27, 20, 60, 0.7) 100%)",
     "particleColor": "#E1BEE7",
     "ambient": {
       "source": "noise",
@@ -98,6 +133,42 @@
         "min": -40,
         "max": -28,
         "rate": 0.12
+      }
+    },
+    "photo": "/ocean.jpg",
+    "photoBlend": "normal"
+  },
+  "energized": {
+    "label": "Energized",
+    "emoji": "🌿",
+    "description": "Bright forest air with a gentle uplifting tone.",
+    "color": "#66BB6A",
+    "bgImage": "radial-gradient(circle at 20% 15%, rgba(200,230,201,0.30), transparent 45%), radial-gradient(circle at 85% 80%, rgba(255,241,118,0.20), transparent 50%), linear-gradient(180deg, #1b321f 0%, #3b6b44 100%)",
+    "particleColor": "#C8E6C9",
+    "ambient": {
+      "source": "noise",
+      "noiseType": "pink",
+      "filterType": "bandpass",
+      "filterFrequency": 1800,
+      "volume": -16,
+      "fadeIn": 3.5,
+      "fadeOut": 3,
+      "lfo": {
+        "target": "filterFrequency",
+        "min": 1400,
+        "max": 2400,
+        "rate": 0.15
+      }
+    },
+    "tone": {
+      "type": "triangle",
+      "frequency": 392,
+      "volume": -32,
+      "lfo": {
+        "target": "frequency",
+        "min": 388,
+        "max": 396,
+        "rate": 0.08
       }
     }
   }

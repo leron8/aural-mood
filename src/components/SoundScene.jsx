@@ -1,7 +1,7 @@
 import { Box, IconButton, Container, Flex, Heading, Text, VStack, Spinner } from '@chakra-ui/react';
 import VolumeControl from './VolumeControl.jsx';
 
-export default function SoundScene({ mood, isPlaying, onToggle, isLoading, volume, onVolumeChange, isTransitioning }) {
+export default function SoundScene({ mood, isPlaying, onToggle, isLoading, volume, onVolumeChange, isTransitioning, children }) {
   return (
     <Box
       position="relative"
@@ -42,6 +42,11 @@ export default function SoundScene({ mood, isPlaying, onToggle, isLoading, volum
               <Box width={{ base: 'full', md: '300px' }} px={4}>
                 <VolumeControl volume={volume} onVolumeChange={onVolumeChange} />
               </Box>
+              {children && (
+                <Box width={{ base: 'full', md: '300px' }} px={4}>
+                  {children}
+                </Box>
+              )}
             </Flex>
           </VStack>
         </Container>

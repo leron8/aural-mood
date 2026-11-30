@@ -3,6 +3,7 @@ import SoundEngine from '../audio/SoundEngine.js';
 
 const STORAGE_KEY = 'auralmood:volume';
 const DEFAULT_VOLUME = 0; // 0 dB (full volume)
+const SLEEP_STORAGE_KEY = 'auralmood:sleepMinutes';
 
 /**
  * React wrapper around a single SoundEngine. The engine is the source of
@@ -14,6 +15,10 @@ export default function useAudioEngine(moodData) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentMood, setCurrentMood] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [sleepEndsAt, setSleepEndsAt] = useState(null);
+  const [sleepMinutes, setSleepMinutesState] = useState(
+    () => Number(localStorage.getItem(SLEEP_STORAGE_KEY)) || 0
+  );
   const [volume, setVolumeState] = useState(() => {
     const savedVolume = localStorage.getItem(STORAGE_KEY);
     return savedVolume !== null ? parseFloat(savedVolume) : DEFAULT_VOLUME;
@@ -27,17 +32,32 @@ export default function useAudioEngine(moodData) {
     };
   }, []);
 
+  const syncState = (engine) => {
+    setIsPlaying(engine.isPlaying);
+    setCurrentMood(engine.currentMood);
+    setSleepEndsAt(engine.sleepEndsAt);
+  };
+
   const getEngine = () => {
     if (!engineRef.current) {
-      engineRef.current = new SoundEngine(moodData);
-      engineRef.current.setMasterVolume(volume);
+      const engine = new SoundEngine(moodData);
+      engine.setMasterVolume(volume);
+      engine.setSleepTimer(sleepMinutes);
+      // The sleep timer stops playback without a click: re-sync React state then.
+      engine.onChange = () => syncState(engine);
+      engineRef.current = engine;
     }
     return engineRef.current;
   };
 
-  const syncState = (engine) => {
-    setIsPlaying(engine.isPlaying);
-    setCurrentMood(engine.currentMood);
+  const setSleepMinutes = (minutes) => {
+    setSleepMinutesState(minutes);
+    localStorage.setItem(SLEEP_STORAGE_KEY, String(minutes));
+    const engine = engineRef.current;
+    if (engine) {
+      engine.setSleepTimer(minutes);
+      syncState(engine);
+    }
   };
 
   const setVolume = (newVolume) => {
@@ -78,6 +98,9 @@ export default function useAudioEngine(moodData) {
     isPlaying,
     volume,
     setVolume,
+    sleepMinutes,
+    setSleepMinutes,
+    sleepEndsAt,
     playMood,
     stop,
   };

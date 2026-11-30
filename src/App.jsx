@@ -8,6 +8,8 @@ import moods from './audio/moods.json';
 import MoodSelector from './components/MoodSelector.jsx';
 import SoundScene from './components/SoundScene.jsx';
 import ParticlesBackground from './components/ParticlesBackground.jsx';
+import MoodBackground from './components/MoodBackground.jsx';
+import SleepTimer from './components/SleepTimer.jsx';
 
 function getInitialMood() {
   const lastMood = localStorage.getItem('auralmood:lastMood');
@@ -17,7 +19,17 @@ function getInitialMood() {
 function App() {
   const [selectedMood, setSelectedMood] = useState(getInitialMood);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const { isLoading, isPlaying, playMood, stop, volume, setVolume } = useAudioEngine(moods);
+  const {
+    isLoading,
+    isPlaying,
+    playMood,
+    stop,
+    volume,
+    setVolume,
+    sleepMinutes,
+    setSleepMinutes,
+    sleepEndsAt,
+  } = useAudioEngine(moods);
   const mood = useMemo(() => moods[selectedMood] || moods.calm, [selectedMood]);
 
   useEffect(() => {
@@ -91,21 +103,9 @@ function App() {
     }
   };
 
-  const backgroundImage = `${mood.bgImage}, url('/ocean.jpg')`;
-
   return (
-    <Box
-      minH="100vh"
-      position="relative"
-      overflow="hidden"
-      bgImage={backgroundImage}
-      bgSize="cover"
-      bgPosition="center"
-      bgRepeat="no-repeat"
-      backgroundBlendMode="overlay"
-      transition="background 0.8s ease"
-      color="white"
-    >
+    <Box minH="100vh" position="relative" overflow="hidden" bg="#06121f" color="white">
+      <MoodBackground moods={moods} selectedMood={selectedMood} />
       {/*<ParticlesBackground particleColor={mood.particleColor} />*/}
       <Container maxW="6xl" py={{ base: 10, md: 14 }} position="relative" zIndex={2}>
         <VStack spacing={8} align="stretch">
@@ -113,7 +113,17 @@ function App() {
             <Heading size="2xl">AuralMood</Heading>
             <MoodSelector moods={moods} selectedMood={selectedMood} onSelect={handleMoodSelect} />
           </VStack>
-          <SoundScene mood={mood} isPlaying={isPlaying} onToggle={handleToggle} isLoading={isLoading} volume={volume} onVolumeChange={setVolume} isTransitioning={isTransitioning} />
+          <SoundScene
+            mood={mood}
+            isPlaying={isPlaying}
+            onToggle={handleToggle}
+            isLoading={isLoading}
+            volume={volume}
+            onVolumeChange={setVolume}
+            isTransitioning={isTransitioning}
+          >
+            <SleepTimer minutes={sleepMinutes} onChange={setSleepMinutes} endsAt={sleepEndsAt} />
+          </SoundScene>
         </VStack>
       </Container>
     </Box>
