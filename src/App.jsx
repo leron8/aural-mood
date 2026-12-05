@@ -10,6 +10,8 @@ import SoundScene from './components/SoundScene.jsx';
 import ParticlesBackground from './components/ParticlesBackground.jsx';
 import MoodBackground from './components/MoodBackground.jsx';
 import SleepTimer from './components/SleepTimer.jsx';
+import MoodCheckin from './components/MoodCheckin.jsx';
+import useMoodCheckin from './hooks/useMoodCheckin.js';
 
 function getInitialMood() {
   const lastMood = localStorage.getItem('auralmood:lastMood');
@@ -29,8 +31,10 @@ function App() {
     sleepMinutes,
     setSleepMinutes,
     sleepEndsAt,
+    playSession,
   } = useAudioEngine(moods);
   const mood = useMemo(() => moods[selectedMood] || moods.calm, [selectedMood]);
+  const checkin = useMoodCheckin({ playSession, moodKey: selectedMood });
 
   useEffect(() => {
     if (!auth) {
@@ -122,8 +126,16 @@ function App() {
             onVolumeChange={setVolume}
             isTransitioning={isTransitioning}
           >
-            <SleepTimer minutes={sleepMinutes} onChange={setSleepMinutes} endsAt={sleepEndsAt} />
+            <VStack spacing={4} align="stretch">
+              <SleepTimer minutes={sleepMinutes} onChange={setSleepMinutes} endsAt={sleepEndsAt} />
+              <MoodCheckin prompt={checkin.prompt} onAnswer={checkin.answer} onDismiss={checkin.dismiss} />
+            </VStack>
           </SoundScene>
+          <Text fontSize="xs" color="whiteAlpha.700" textAlign="center" maxW="560px" mx="auto">
+            AuralMood is a wellness tool, not a substitute for professional medical or mental
+            health care. If you are in crisis or thinking about harming yourself, contact your
+            local emergency number or a crisis line right away.
+          </Text>
         </VStack>
       </Container>
     </Box>

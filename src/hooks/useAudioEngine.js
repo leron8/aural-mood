@@ -16,6 +16,11 @@ export default function useAudioEngine(moodData) {
   const [currentMood, setCurrentMood] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [sleepEndsAt, setSleepEndsAt] = useState(null);
+  // { startedAt, endedAt } of the current or last listening session. Switching
+  // moods while playing keeps the same session; any stop (button, sleep timer,
+  // iOS interruption) ends it.
+  const [playSession, setPlaySession] = useState(null);
+  const playSessionRef = useRef(null);
   const [sleepMinutes, setSleepMinutesState] = useState(
     () => Number(localStorage.getItem(SLEEP_STORAGE_KEY)) || 0
   );
@@ -36,6 +41,15 @@ export default function useAudioEngine(moodData) {
     setIsPlaying(engine.isPlaying);
     setCurrentMood(engine.currentMood);
     setSleepEndsAt(engine.sleepEndsAt);
+
+    const session = playSessionRef.current;
+    const isOpen = session && !session.endedAt;
+    if (engine.isPlaying !== Boolean(isOpen)) {
+      playSessionRef.current = engine.isPlaying
+        ? { startedAt: Date.now(), endedAt: null }
+        : { ...session, endedAt: Date.now() };
+      setPlaySession(playSessionRef.current);
+    }
   };
 
   const getEngine = () => {
@@ -101,6 +115,7 @@ export default function useAudioEngine(moodData) {
     sleepMinutes,
     setSleepMinutes,
     sleepEndsAt,
+    playSession,
     playMood,
     stop,
   };
