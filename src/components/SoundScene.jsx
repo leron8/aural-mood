@@ -1,7 +1,9 @@
 import { Box, IconButton, Container, Flex, Heading, Text, VStack, Spinner } from '@chakra-ui/react';
 import VolumeControl from './VolumeControl.jsx';
+import { useI18n } from '../i18n/context.js';
 
 export default function SoundScene({ mood, isPlaying, onToggle, isLoading, volume, onVolumeChange, isTransitioning, children }) {
+  const { t } = useI18n();
   return (
     <Box
       position="relative"
@@ -26,7 +28,7 @@ export default function SoundScene({ mood, isPlaying, onToggle, isLoading, volum
             </Text>
             <Flex direction="column" align="center" gap={3} width="100%">
                   <IconButton 
-                    aria-label={isPlaying ? 'Stop' : 'Play'} 
+                    aria-label={isPlaying ? t('player.stop') : t('player.play')} 
                     rounded="full" 
                     variant="ghost"
                     size="lg"

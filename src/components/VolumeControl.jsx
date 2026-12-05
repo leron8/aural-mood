@@ -1,6 +1,8 @@
-import { Box, Flex, Icon, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text, VStack } from '@chakra-ui/react';
+import { Flex, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text, VStack } from '@chakra-ui/react';
+import { useI18n } from '../i18n/context.js';
 
 export default function VolumeControl({ volume, onVolumeChange }) {
+  const { t, language } = useI18n();
   // Convert dB to percentage (0 dB = 100%, -60 dB = 0%)
   // Using a simple linear scale from -60 to 0 dB
   const MIN_DB = -60;
@@ -17,14 +19,14 @@ export default function VolumeControl({ volume, onVolumeChange }) {
     <VStack spacing={3} width="100%" align="stretch">
       <Flex align="center" justify="space-between">
         <Text fontSize="sm" fontWeight="600" color="whiteAlpha.800">
-          Volume
+          {t('volume.label')}
         </Text>
         <Text fontSize="xs" color="whiteAlpha.600">
-          {Math.round(percentage)}%
+          {new Intl.NumberFormat(language, { style: 'percent' }).format(Math.round(percentage) / 100)}
         </Text>
       </Flex>
       <Slider
-        aria-label="volume-slider"
+        aria-label={t('volume.label')}
         value={percentage}
         onChange={handleChange}
         min={0}

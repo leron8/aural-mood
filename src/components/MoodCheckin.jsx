@@ -1,26 +1,18 @@
 import { Box, Button, CloseButton, Flex, HStack, Text, VStack } from '@chakra-ui/react';
+import { useI18n } from '../i18n/context.js';
 
-const SCALE = [
-  { score: 1, emoji: '😣', label: 'Very bad' },
-  { score: 2, emoji: '😕', label: 'Bad' },
-  { score: 3, emoji: '😐', label: 'Okay' },
-  { score: 4, emoji: '🙂', label: 'Good' },
-  { score: 5, emoji: '😌', label: 'Great' },
-];
+const EMOJIS = ['😣', '😕', '😐', '🙂', '😌'];
 
-const QUESTIONS = {
-  before: 'How do you feel right now?',
-  after: 'And how do you feel now?',
-};
-
-function thanksMessage(before, after) {
-  if (after > before) return `You went from ${SCALE[before - 1].emoji} to ${SCALE[after - 1].emoji}. Glad it helped.`;
-  if (after === before) return 'Thanks for checking in. Every session counts.';
-  return 'Thanks for being honest. Be gentle with yourself today.';
+function thanksMessage(t, before, after) {
+  if (after > before) return t('checkin.thanksBetter', { from: EMOJIS[before - 1], to: EMOJIS[after - 1] });
+  if (after === before) return t('checkin.thanksSame');
+  return t('checkin.thanksWorse');
 }
 
 export default function MoodCheckin({ prompt, onAnswer, onDismiss }) {
+  const { t } = useI18n();
   if (!prompt) return null;
+  const question = prompt.phase === 'thanks' ? '' : t(`checkin.${prompt.phase}`);
 
   return (
     <Box
@@ -32,40 +24,57 @@ export default function MoodCheckin({ prompt, onAnswer, onDismiss }) {
       px={4}
       py={3}
       role="region"
-      aria-label="Mood check-in"
+      aria-label={t('checkin.region')}
     >
       {prompt.phase === 'thanks' ? (
         <Text fontSize="sm" color="whiteAlpha.900" aria-live="polite">
-          {thanksMessage(prompt.before, prompt.after)}
+          {thanksMessage(t, prompt.before, prompt.after)}
         </Text>
       ) : (
         <VStack spacing={2} align="stretch">
           <Flex align="center" justify="space-between">
             <Text fontSize="sm" fontWeight="600" color="whiteAlpha.900">
-              {QUESTIONS[prompt.phase]}
+              {question}
             </Text>
-            <CloseButton size="sm" color="whiteAlpha.700" aria-label="Skip check-in" onClick={onDismiss} />
+            <CloseButton
+              size="sm"
+              color="whiteAlpha.700"
+              aria-label={t('checkin.skip')}
+              onClick={onDismiss}
+            />
           </Flex>
-          <HStack spacing={1} justify="space-between" role="group" aria-label={QUESTIONS[prompt.phase]}>
-            {SCALE.map(({ score, emoji, label }) => (
-              <Button
-                key={score}
-                flex={1}
-                variant="ghost"
-                height="auto"
-                py={2}
-                flexDirection="column"
-                gap={1}
-                color="white"
-                aria-label={label}
-                onClick={() => onAnswer(score)}
-                _hover={{ bg: 'whiteAlpha.200' }}
-                _active={{ bg: 'whiteAlpha.300' }}
-              >
-                <Text fontSize="2xl" lineHeight={1}>{emoji}</Text>
-                <Text fontSize="2xs" fontWeight="normal" color="whiteAlpha.700">{label}</Text>
-              </Button>
-            ))}
+          <HStack spacing={1} justify="space-between" role="group" aria-label={question}>
+            {EMOJIS.map((emoji, index) => {
+              const score = index + 1;
+              const label = t(`checkin.score${score}`);
+              return (
+                <Button
+                  key={score}
+                  flex={1}
+                  // Shrink to fit five per row on small phones; labels wrap.
+                  minW={0}
+                  px={1}
+                  whiteSpace="normal"
+                  variant="ghost"
+                  height="auto"
+                  py={2}
+                  flexDirection="column"
+                  gap={1}
+                  color="white"
+                  aria-label={label}
+                  onClick={() => onAnswer(score)}
+                  _hover={{ bg: 'whiteAlpha.200' }}
+                  _active={{ bg: 'whiteAlpha.300' }}
+                >
+                  <Text fontSize="2xl" lineHeight={1}>
+                    {emoji}
+                  </Text>
+                  <Text fontSize="2xs" fontWeight="normal" color="whiteAlpha.700" lineHeight="short">
+                    {label}
+                  </Text>
+                </Button>
+              );
+            })}
           </HStack>
         </VStack>
       )}

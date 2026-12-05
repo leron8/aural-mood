@@ -1,4 +1,5 @@
 import { Button, SimpleGrid, Text, VStack } from '@chakra-ui/react';
+import { useI18n } from '../i18n/context.js';
 
 // Helper function to adjust color brightness
 function adjustBrightness(color, amount) {
@@ -19,10 +20,11 @@ function adjustBrightness(color, amount) {
 }
 
 export default function MoodSelector({ moods, selectedMood, onSelect }) {
+  const { t } = useI18n();
   return (
     <VStack spacing={4} align="stretch" maxW="900px" width="100%" zIndex={2}>
       <Text fontSize={["lg", "xl"]} fontWeight="600" color="whiteAlpha.800" textAlign="center">
-        Pick your mood and let the soundscape settle in.
+        {t('app.tagline')}
       </Text>
       <SimpleGrid columns={{ base: 3, md: 5 }} spacing={3}>
         {Object.entries(moods).map(([key, mood]) => (
@@ -30,8 +32,13 @@ export default function MoodSelector({ moods, selectedMood, onSelect }) {
             key={key}
             onClick={() => onSelect(key)}
             borderRadius="2xl"
-            py={6}
-            px={4}
+            // Labels vary a lot in length across languages: stack on mobile and let text wrap.
+            height="auto"
+            minW={0}
+            py={{ base: 3, md: 6 }}
+            px={{ base: 2, md: 4 }}
+            flexDirection={{ base: 'column', md: 'row' }}
+            whiteSpace="normal"
             // Inactive: dark frosted glass so it reads on bright photos and dark gradients alike.
             bg={selectedMood === key ? mood.color : 'rgba(8, 16, 28, 0.45)'}
             backdropFilter="blur(10px)"
@@ -48,7 +55,14 @@ export default function MoodSelector({ moods, selectedMood, onSelect }) {
             transition="all 0.3s ease"
           >
             <Text fontSize="3xl">{mood.emoji}</Text>
-            <Text mt={2} fontSize="sm" fontWeight="600">
+            <Text
+              mt={{ base: 1, md: 2 }}
+              fontSize={{ base: 'xs', md: 'sm' }}
+              fontWeight="600"
+              textAlign="center"
+              overflowWrap="anywhere"
+              hyphens="auto"
+            >
               {mood.label}
             </Text>
           </Button>

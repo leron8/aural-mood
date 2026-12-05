@@ -12,6 +12,8 @@ import MoodBackground from './components/MoodBackground.jsx';
 import SleepTimer from './components/SleepTimer.jsx';
 import MoodCheckin from './components/MoodCheckin.jsx';
 import useMoodCheckin from './hooks/useMoodCheckin.js';
+import LanguageSelector from './components/LanguageSelector.jsx';
+import { useI18n } from './i18n/context.js';
 
 function getInitialMood() {
   const lastMood = localStorage.getItem('auralmood:lastMood');
@@ -33,7 +35,19 @@ function App() {
     sleepEndsAt,
     playSession,
   } = useAudioEngine(moods);
-  const mood = useMemo(() => moods[selectedMood] || moods.calm, [selectedMood]);
+  const { t } = useI18n();
+  // Same mood data with label/description in the current language (keys stay in English).
+  const localizedMoods = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(moods).map(([key, data]) => [
+          key,
+          { ...data, label: t(`moods.${key}.label`), description: t(`moods.${key}.description`) },
+        ])
+      ),
+    [t]
+  );
+  const mood = localizedMoods[selectedMood] || localizedMoods.calm;
   const checkin = useMoodCheckin({ playSession, moodKey: selectedMood });
 
   useEffect(() => {
@@ -115,7 +129,7 @@ function App() {
         <VStack spacing={8} align="stretch">
           <VStack spacing={4} align="center" textAlign="center" color="white">
             <Heading size="2xl">AuralMood</Heading>
-            <MoodSelector moods={moods} selectedMood={selectedMood} onSelect={handleMoodSelect} />
+            <MoodSelector moods={localizedMoods} selectedMood={selectedMood} onSelect={handleMoodSelect} />
           </VStack>
           <SoundScene
             mood={mood}
@@ -132,10 +146,9 @@ function App() {
             </VStack>
           </SoundScene>
           <Text fontSize="xs" color="whiteAlpha.700" textAlign="center" maxW="560px" mx="auto">
-            AuralMood is a wellness tool, not a substitute for professional medical or mental
-            health care. If you are in crisis or thinking about harming yourself, contact your
-            local emergency number or a crisis line right away.
+            {t('disclaimer')}
           </Text>
+          <LanguageSelector />
         </VStack>
       </Container>
     </Box>
