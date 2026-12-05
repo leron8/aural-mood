@@ -1,82 +1,139 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Box } from '@chakra-ui/react';
+import { keyframes } from '@emotion/react';
+import Particles, { ParticlesProvider } from '@tsparticles/react';
+import { loadSlim } from '@tsparticles/slim';
 
-const particleData = [
-  { size: '260px', top: '10%', left: '8%', opacity: 0.16, duration: '32s' },
-  { size: '180px', top: '18%', left: '82%', opacity: 0.12, duration: '24s' },
-  { size: '320px', top: '68%', left: '14%', opacity: 0.1, duration: '34s' },
-  { size: '220px', top: '60%', left: '70%', opacity: 0.13, duration: '26s' },
-  { size: '140px', top: '42%', left: '46%', opacity: 0.09, duration: '28s' }
-];
+// ParticlesProvider requires the same init function for the whole app lifetime.
+const initEngine = (engine) => loadSlim(engine);
 
-const smallGlowData = [
-  { size: '14px', top: '22%', left: '28%', opacity: 0.45, duration: '16s' },
-  { size: '12px', top: '35%', left: '77%', opacity: 0.4, duration: '14s' },
-  { size: '18px', top: '55%', left: '52%', opacity: 0.3, duration: '18s' },
-  { size: '10px', top: '78%', left: '33%', opacity: 0.35, duration: '20s' },
-  { size: '16px', top: '12%', left: '62%', opacity: 0.38, duration: '22s' }
-];
+const FADE_MS = 600;
 
-export default function ParticlesBackground({ particleColor = '#ffffff' }) {
+const breathe = keyframes`
+  0%, 100% { opacity: 0.7;  transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.035); }
+`;
+
+const DEFAULTS = {
+  count: 50,
+  speed: 0.5,
+  linkDistance: 150,
+  linkOpacity: 0.2,
+  size: [1, 3],
+  opacity: [0.25, 0.7],
+  direction: 'none',
+  random: false,
+};
+
+/**
+ * Interconnected dots (tsParticles) drawn over the mood background.
+ *
+ * Each mood sets its own count, speed and link distance in moods.json
+ * (`particles`). The "rhythm" comes from the mood's ambient LFO: the whole
+ * field breathes (brightness + slight zoom) once per LFO cycle, so it swells
+ * in step with the filter sweep you hear. Twinkle speed scales with it too.
+ * When audio is stopped the field keeps drifting but dims and stops breathing.
+ */
+export default function ParticlesBackground({ mood, moodKey, isPlaying }) {
+  // Swapping options reloads the canvas, so fade out, swap, fade back in.
+  const [shown, setShown] = useState({ key: moodKey, mood });
+  const shownMood = shown.mood;
+  const visible = moodKey === shown.key;
+
+  useEffect(() => {
+    if (visible) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setShown({ key: moodKey, mood }), FADE_MS);
+    return () => clearTimeout(timer);
+  }, [visible, moodKey, mood]);
+
+  const lfoRate = shownMood.ambient?.lfo?.rate ?? 0.08;
+  const breathSeconds = 1 / lfoRate;
+  const reduceMotion = usePrefersReducedMotion();
+  const options = useMemo(
+    () => buildOptions(shownMood, lfoRate, reduceMotion),
+    [shownMood, lfoRate, reduceMotion],
+  );
+
   return (
     <Box
       pointerEvents="none"
-      position="absolute"
+      position="fixed"
       inset={0}
-      overflow="hidden"
-      zIndex={0}
-      transition="all 0.8s ease"
+      zIndex={1}
+      aria-hidden="true"
+      opacity={visible ? (isPlaying ? 1 : 0.7) : 0}
+      transition={`opacity ${FADE_MS}ms ease`}
     >
       <Box
         position="absolute"
         inset={0}
-        bg={`radial-gradient(circle at 20% 20%, ${adjustColor(particleColor, 0.16)}, transparent 25%), radial-gradient(circle at 80% 80%, ${adjustColor(particleColor, 0.1)}, transparent 32%)`}
-        filter="blur(12px)"
-        opacity={0.95}
-      />
-      {particleData.map((particle, index) => (
-        <Box
-          key={`glow-${index}`}
-          position="absolute"
-          top={particle.top}
-          left={particle.left}
-          width={particle.size}
-          height={particle.size}
-          bg={`radial-gradient(circle, rgba(${hexToRgb(particleColor)}, 0.18), transparent 58%)`}
-          borderRadius="full"
-          filter="blur(24px)"
-          opacity={particle.opacity}
-          animation={`drift ${particle.duration} ease-in-out infinite`}
-          transition="background-color 0.8s ease"
-        />
-      ))}
-      {smallGlowData.map((particle, index) => (
-        <Box
-          key={`dot-${index}`}
-          position="absolute"
-          top={particle.top}
-          left={particle.left}
-          width={particle.size}
-          height={particle.size}
-          bg={`rgba(${hexToRgb(particleColor)}, 0.28)`}
-          borderRadius="full"
-          filter="blur(2px)"
-          opacity={particle.opacity}
-          animation={`drift ${particle.duration} ease-in-out infinite`}
-          transition="background-color 0.8s ease"
-        />
-      ))}
+        animation={reduceMotion ? undefined : `${breathe} ${breathSeconds}s ease-in-out infinite`}
+        sx={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
+      >
+        <ParticlesProvider init={initEngine}>
+          <Particles
+            id="mood-particles"
+            options={options}
+            style={{ position: 'absolute', inset: 0 }}
+          />
+        </ParticlesProvider>
+      </Box>
     </Box>
   );
 }
 
-// Helper function to convert hex to rgb values
-function hexToRgb(hex) {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : '255, 255, 255';
+function buildOptions(mood, lfoRate, reduceMotion) {
+  const p = { ...DEFAULTS, ...mood.particles };
+  const color = mood.particleColor || '#ffffff';
+
+  return {
+    fullScreen: { enable: false },
+    background: { color: 'transparent' },
+    detectRetina: true,
+    fpsLimit: 60,
+    particles: {
+      number: { value: p.count, density: { enable: true, width: 1200, height: 800 } },
+      paint: { fill: { enable: true, color: { value: color } } },
+      shape: { type: 'circle' },
+      size: { value: { min: p.size[0], max: p.size[1] } },
+      opacity: {
+        value: { min: p.opacity[0], max: p.opacity[1] },
+        // Twinkle faster for moods whose sound modulates faster.
+        animation: { enable: !reduceMotion, speed: lfoRate * 4, sync: false },
+      },
+      links: {
+        enable: true,
+        color,
+        distance: p.linkDistance,
+        opacity: p.linkOpacity,
+        width: 1,
+      },
+      move: {
+        enable: !reduceMotion,
+        speed: p.speed,
+        direction: p.direction,
+        random: p.random,
+        straight: false,
+        outModes: { default: 'out' },
+      },
+    },
+    interactivity: { events: { onHover: { enable: false }, onClick: { enable: false } } },
+  };
 }
 
-// Helper function to adjust color opacity for gradients
-function adjustColor(color, opacity) {
-  const rgb = hexToRgb(color);
-  return `rgba(${rgb}, ${opacity})`;
+function usePrefersReducedMotion() {
+  const query = '(prefers-reduced-motion: reduce)';
+  const [reduce, setReduce] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const mql = window.matchMedia?.(query);
+    if (!mql) {
+      return undefined;
+    }
+    const onChange = (event) => setReduce(event.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  return reduce;
 }

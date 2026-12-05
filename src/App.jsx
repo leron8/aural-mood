@@ -106,7 +106,7 @@ function App() {
   return (
     <Box minH="100vh" position="relative" overflow="hidden" bg="#06121f" color="white">
       <MoodBackground moods={moods} selectedMood={selectedMood} />
-      {/*<ParticlesBackground particleColor={mood.particleColor} />*/}
+      <ParticlesBackground mood={mood} moodKey={selectedMood} isPlaying={isPlaying} />
       <Container maxW="6xl" py={{ base: 10, md: 14 }} position="relative" zIndex={2}>
         <VStack spacing={8} align="stretch">
           <VStack spacing={4} align="center" textAlign="center" color="white">

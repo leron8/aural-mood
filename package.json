@@ -13,8 +13,10 @@
     "@chakra-ui/react": "^2.8.2",
     "@emotion/react": "^11.11.3",
     "@emotion/styled": "^11.11.0",
-    "framer-motion": "^11.0.8",
+    "@tsparticles/react": "^4.6.0",
+    "@tsparticles/slim": "^4.6.0",
     "firebase": "^10.12.0",
+    "framer-motion": "^11.0.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tone": "^15.0.4"

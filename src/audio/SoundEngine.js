@@ -1,4 +1,9 @@
 import * as Tone from 'tone';
+import {
+  enablePlaybackAudioSession,
+  onPlaybackInterrupted,
+  releasePlaybackAudioSession,
+} from './iosAudioSession.js';
 
 const SILENT_DB = -80;
 const CROSSFADE_SECONDS = 2.5;
@@ -77,7 +82,49 @@ export default class SoundEngine {
       await Tone.start();
     }
     this.masterVolume = new Tone.Volume(this.masterVolumeValue).toDestination();
+    document.addEventListener('visibilitychange', this.#handleVisibilityChange);
+    Tone.getContext().on('statechange', this.#handleContextStateChange);
+    onPlaybackInterrupted(this.#handleInterruption);
   }
+
+  /*
+   * Another app (a call, a WhatsApp voice note, Music...) took the audio:
+   * iOS moves the AudioContext to "interrupted"/"suspended" and pauses our
+   * silent element. Stop like a music app would, instead of looking like we're
+   * still playing in silence, and release the audio session so the other app
+   * can play. Tapping Play starts again.
+   */
+  #handleContextStateChange = (state) => {
+    if (state !== 'running') this.#handleInterruption();
+  };
+
+  #handleInterruption = () => {
+    if (!this.voice && this.retiring.size === 0) return;
+    this.#clearSleepTimer();
+    if (this.voice) this.#disposeVoice(this.voice);
+    this.voice = null;
+    [...this.retiring].forEach((voice) => this.#disposeVoice(voice));
+    releasePlaybackAudioSession();
+    this.onChange?.();
+  };
+
+  /**
+   * Browsers (iOS especially) suspend or "interrupt" the AudioContext when the
+   * app goes to the background, the screen locks or a call comes in. Resume it
+   * on every Play, not just the first one, or the app stays silent until reload.
+   */
+  #resumeContext() {
+    if (Tone.getContext().state !== 'running') {
+      Tone.start().catch((error) => console.warn('Could not resume audio:', error));
+    }
+  }
+
+  // Coming back to the app while a mood is "playing": try to resume without a tap.
+  #handleVisibilityChange = () => {
+    if (document.visibilityState === 'visible' && this.voice) {
+      this.#resumeContext();
+    }
+  };
 
   /** Load (once) and cache the decoded audio for a URL. */
   #loadBuffer(url) {
@@ -207,6 +254,10 @@ export default class SoundEngine {
       throw new Error(`Mood "${moodKey}" does not exist in the sound map.`);
     }
 
+    // Both must run synchronously inside the tap that called playMood.
+    enablePlaybackAudioSession(); // iOS: play even with the silent switch on
+    this.#resumeContext();
+
     await this.init();
 
     if (this.voice?.moodKey === moodKey) return;
@@ -261,6 +312,7 @@ export default class SoundEngine {
     this.#clearSleepTimer();
     this.#retireVoice(voice, fadeOut);
     await new Promise((resolve) => setTimeout(resolve, fadeOut * 1000));
+    if (!this.voice) releasePlaybackAudioSession();
   }
 
   setMasterVolume(volumeDb) {
@@ -278,5 +330,9 @@ export default class SoundEngine {
     this.masterVolume?.dispose();
     this.masterVolume = null;
     this.initPromise = null;
+    document.removeEventListener('visibilitychange', this.#handleVisibilityChange);
+    Tone.getContext().off('statechange', this.#handleContextStateChange);
+    onPlaybackInterrupted(null);
+    releasePlaybackAudioSession();
   }
 }

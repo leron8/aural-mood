@@ -32,12 +32,19 @@ export default function MoodSelector({ moods, selectedMood, onSelect }) {
             borderRadius="2xl"
             py={6}
             px={4}
-            bg={selectedMood === key ? mood.color : 'whiteAlpha.100'}
-            color={selectedMood === key ? 'white' : 'whiteAlpha.900'}
+            // Inactive: dark frosted glass so it reads on bright photos and dark gradients alike.
+            bg={selectedMood === key ? mood.color : 'rgba(8, 16, 28, 0.45)'}
+            backdropFilter="blur(10px)"
+            color="white"
+            textShadow={selectedMood === key ? undefined : '0 1px 2px rgba(0,0,0,0.5)'}
+            boxShadow={selectedMood === key ? 'lg' : 'md'}
             border={selectedMood === key ? '2px' : '1px'}
-            borderColor={selectedMood === key ? adjustBrightness(mood.color, 30) : 'whiteAlpha.300'}
-            _hover={{ bg: selectedMood === key ? adjustBrightness(mood.color, -20) : 'whiteAlpha.200' }}
-            _active={{ bg: selectedMood === key ? adjustBrightness(mood.color, -30) : 'whiteAlpha.250' }}
+            borderColor={selectedMood === key ? adjustBrightness(mood.color, 30) : 'whiteAlpha.500'}
+            _hover={{
+              bg: selectedMood === key ? adjustBrightness(mood.color, -20) : 'rgba(8, 16, 28, 0.6)',
+              borderColor: selectedMood === key ? undefined : 'whiteAlpha.700',
+            }}
+            _active={{ bg: selectedMood === key ? adjustBrightness(mood.color, -30) : 'rgba(8, 16, 28, 0.7)' }}
             transition="all 0.3s ease"
           >
             <Text fontSize="3xl">{mood.emoji}</Text>

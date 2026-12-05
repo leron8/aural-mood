@@ -33,10 +33,10 @@ export default function SleepTimer({ minutes, onChange, endsAt }) {
               aria-checked={selected}
               onClick={() => onChange(option.minutes)}
               color="white"
-              borderColor="whiteAlpha.300"
-              bg={selected ? 'teal.400' : 'whiteAlpha.100'}
-              _hover={{ bg: selected ? 'teal.500' : 'whiteAlpha.200' }}
-              _active={{ bg: selected ? 'teal.600' : 'whiteAlpha.300' }}
+              borderColor="whiteAlpha.500"
+              bg={selected ? 'teal.400' : 'blackAlpha.400'}
+              _hover={{ bg: selected ? 'teal.500' : 'blackAlpha.500' }}
+              _active={{ bg: selected ? 'teal.600' : 'blackAlpha.600' }}
             >
               {option.label}
             </Button>
