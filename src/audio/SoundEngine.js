@@ -4,6 +4,7 @@ import {
   onPlaybackInterrupted,
   releasePlaybackAudioSession,
 } from './iosAudioSession.js';
+import buildOcean from './recipes/ocean.js';
 
 const SILENT_DB = -80;
 const CROSSFADE_SECONDS = 2.5;
@@ -138,8 +139,14 @@ export default class SoundEngine {
     return this.buffers.get(url);
   }
 
-  /** Synthesized ambience: filtered noise, optionally LFO-modulated. */
+  /** Synthesized ambience, chosen by `ambient.source` ("ocean" or plain "noise"). */
   #buildSynthAmbient(voice, ambient) {
+    if (ambient.source === 'ocean') return buildOcean(voice, ambient);
+    return this.#buildNoiseAmbient(voice, ambient);
+  }
+
+  /** Filtered noise, optionally LFO-modulated. */
+  #buildNoiseAmbient(voice, ambient) {
     const noise = voice.track(new Tone.Noise(ambient.noiseType || 'pink'));
     const filter = voice.track(
       new Tone.Filter({

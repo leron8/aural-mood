@@ -7,18 +7,17 @@
     "bgImage": "linear-gradient(180deg, #0f2940 0%, #1f5b73 100%)",
     "particleColor": "#E3F2FD",
     "ambient": {
-      "source": "noise",
-      "noiseType": "pink",
-      "filterType": "lowpass",
-      "filterFrequency": 900,
-      "volume": -18,
-      "fadeIn": 4,
-      "fadeOut": 3,
-      "lfo": {
-        "target": "filterFrequency",
-        "min": 700,
-        "max": 1400,
-        "rate": 0.07
+      "source": "ocean",
+      "volume": -9,
+      "fadeIn": 6,
+      "fadeOut": 4,
+      "ocean": {
+        "wavePeriod": [7, 13],
+        "waveStrength": [0.45, 1],
+        "brightness": 0.5,
+        "foam": 0.35,
+        "rumble": 0.2,
+        "width": 0.5
       }
     },
     "tone": {
@@ -32,7 +31,6 @@
         "rate": 0.05
       }
     },
-    "photo": "/ocean.jpg",
     "particles": {
       "count": 70,
       "speed": 0.45,
@@ -183,8 +181,6 @@
         "rate": 0.12
       }
     },
-    "photo": "/ocean.jpg",
-    "photoBlend": "normal",
     "particles": {
       "count": 50,
       "speed": 0.15,
