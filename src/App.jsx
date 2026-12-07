@@ -1,8 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react';
-import { auth, firestore } from './firebase.js';
-import { signInAnonymously } from 'firebase/auth';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import useAudioEngine from './hooks/useAudioEngine.js';
 import moods from './audio/moods.json';
 import MoodSelector from './components/MoodSelector.jsx';
@@ -12,6 +9,8 @@ import MoodBackground from './components/MoodBackground.jsx';
 import SleepTimer from './components/SleepTimer.jsx';
 import MoodCheckin from './components/MoodCheckin.jsx';
 import useMoodCheckin from './hooks/useMoodCheckin.js';
+import useAnalytics from './hooks/useAnalytics.js';
+import useLocalizedMoods from './hooks/useLocalizedMoods.js';
 import LanguageSelector from './components/LanguageSelector.jsx';
 import { useI18n } from './i18n/context.js';
 
@@ -36,69 +35,10 @@ function App() {
     playSession,
   } = useAudioEngine(moods);
   const { t } = useI18n();
-  // Same mood data with label/description in the current language (keys stay in English).
-  const localizedMoods = useMemo(
-    () =>
-      Object.fromEntries(
-        Object.entries(moods).map(([key, data]) => [
-          key,
-          { ...data, label: t(`moods.${key}.label`), description: t(`moods.${key}.description`) },
-        ])
-      ),
-    [t]
-  );
+  const { logMoodUsage } = useAnalytics();
+  const localizedMoods = useLocalizedMoods(moods);
   const mood = localizedMoods[selectedMood] || localizedMoods.calm;
   const checkin = useMoodCheckin({ playSession, moodKey: selectedMood });
-
-  useEffect(() => {
-    if (!auth) {
-      return;
-    }
-
-    signInAnonymously(auth).catch((error) => {
-      console.warn('Firebase anonymous sign-in failed', error);
-    });
-  }, []);
-
-  // Log how long the page was open. `pagehide` fires when the tab is closed,
-  // reloaded or navigated away (an unmount cleanup never runs in those cases).
-  // The write is best-effort: the browser may kill the page before it lands.
-  useEffect(() => {
-    const sessionStart = Date.now();
-    let logged = false;
-
-    const logSessionDuration = () => {
-      if (logged || !firestore || !auth?.currentUser) {
-        return;
-      }
-      logged = true;
-      const durationSeconds = Math.max(1, Math.round((Date.now() - sessionStart) / 1000));
-      addDoc(collection(firestore, 'sessionDuration'), {
-        durationSeconds,
-        createdAt: serverTimestamp(),
-      }).catch(() => {
-        // Firestore logging is best-effort for the MVP.
-      });
-    };
-
-    window.addEventListener('pagehide', logSessionDuration);
-    return () => window.removeEventListener('pagehide', logSessionDuration);
-  }, []);
-
-  const logMoodUsage = async (moodKey) => {
-    if (!firestore || !auth?.currentUser) {
-      return;
-    }
-
-    try {
-      await addDoc(collection(firestore, 'moodUsage'), {
-        mood: moodKey,
-        createdAt: serverTimestamp(),
-      });
-    } catch (error) {
-      console.warn('Mood usage analytics failed', error);
-    }
-  };
 
   const handleMoodSelect = async (moodKey) => {
     setSelectedMood(moodKey);
