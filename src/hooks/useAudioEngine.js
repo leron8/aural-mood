@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import SoundEngine from '../audio/SoundEngine.js';
 
 const STORAGE_KEY = 'auralmood:volume';
@@ -106,6 +106,13 @@ export default function useAudioEngine(moodData) {
     }
   };
 
+  // Stable, so effects that start/stop the guide don't re-run every render.
+  const startGuide = useCallback(
+    (guide, language, onCaption) => engineRef.current?.startGuide(guide, language, onCaption),
+    []
+  );
+  const stopGuide = useCallback(() => engineRef.current?.stopGuide(), []);
+
   return {
     isLoading,
     currentMood,
@@ -118,5 +125,7 @@ export default function useAudioEngine(moodData) {
     playSession,
     playMood,
     stop,
+    startGuide,
+    stopGuide,
   };
 }

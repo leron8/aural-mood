@@ -9,11 +9,13 @@ import buildRain from './recipes/rain.js';
 import buildWind from './recipes/wind.js';
 import buildFire from './recipes/fire.js';
 import buildForest from './recipes/forest.js';
+import GuidePlayer from './GuidePlayer.js';
 
 const SILENT_DB = -80;
 const CROSSFADE_SECONDS = 2.5;
 const FILE_SWAP_SECONDS = 1.5; // synth stand-in -> loaded recording
 const SLEEP_FADE_SECONDS = 45; // slow fade when the sleep timer ends
+const DUCK_GAIN = 0.45; // ambience level (about -7 dB) while the voice guide speaks
 
 // Synthesized ambiences by `ambient.source`; anything else is plain filtered noise.
 const RECIPES = {
@@ -84,6 +86,8 @@ export default class SoundEngine {
     this.sleepTimer = null;
     this.sleepEndsAt = null; // epoch ms, while a sleep timer is running
     this.onChange = null; // called when playback stops on its own (sleep timer)
+    this.ambientBus = null; // every voice goes through it, so the guide can duck them
+    this.guide = null; // GuidePlayer, created on first use
   }
 
   get isPlaying() {
@@ -114,6 +118,7 @@ export default class SoundEngine {
       await Tone.start();
     }
     this.masterVolume = new Tone.Volume(this.masterVolumeValue).toDestination();
+    this.ambientBus = new Tone.Gain(1).connect(this.masterVolume);
     document.addEventListener('visibilitychange', this.#handleVisibilityChange);
     Tone.getContext().on('statechange', this.#handleContextStateChange);
     onPlaybackInterrupted(this.#handleInterruption);
@@ -132,6 +137,7 @@ export default class SoundEngine {
 
   #handleInterruption = () => {
     if (!this.voice && this.retiring.size === 0) return;
+    this.stopGuide();
     this.#clearSleepTimer();
     if (this.voice) this.#disposeVoice(this.voice);
     this.voice = null;
@@ -246,7 +252,7 @@ export default class SoundEngine {
     };
 
     voice.fader = voice.track(new Tone.Volume(SILENT_DB));
-    voice.fader.connect(this.masterVolume);
+    voice.fader.connect(this.ambientBus);
 
     // Ambient layer
     const { ambient } = mood;
@@ -359,6 +365,7 @@ export default class SoundEngine {
 
     const fadeOut = fadeOutSeconds ?? (this.moods[voice.moodKey]?.ambient?.fadeOut || 3);
     this.voice = null;
+    this.stopGuide();
     this.#clearSleepTimer();
     this.#retireVoice(voice, fadeOut);
     await new Promise((resolve) => setTimeout(resolve, fadeOut * 1000));
@@ -370,13 +377,36 @@ export default class SoundEngine {
     this.masterVolume?.volume.rampTo(volumeDb, 0.1);
   }
 
+  /**
+   * Speak a voice guide (see audio/guides) over whatever is playing, from the
+   * start. `onCaption(text | null)` follows the phrase being spoken.
+   */
+  startGuide(guide, language, onCaption) {
+    if (!this.masterVolume) return;
+    this.guide ??= new GuidePlayer({ output: this.masterVolume, duck: this.#duck });
+    this.guide.start(guide, language, onCaption);
+  }
+
+  stopGuide() {
+    this.guide?.stop();
+  }
+
+  #duck = (on) => {
+    // Dip quickly under the voice, come back slowly after it.
+    this.ambientBus?.gain.rampTo(on ? DUCK_GAIN : 1, on ? 0.8 : 2.5);
+  };
+
   /** Immediately release every audio node (used on unmount). */
   dispose() {
+    this.stopGuide();
+    this.guide = null;
     this.#clearSleepTimer();
     this.onChange = null;
     if (this.voice) this.#disposeVoice(this.voice);
     this.voice = null;
     [...this.retiring].forEach((voice) => this.#disposeVoice(voice));
+    this.ambientBus?.dispose();
+    this.ambientBus = null;
     this.masterVolume?.dispose();
     this.masterVolume = null;
     this.initPromise = null;

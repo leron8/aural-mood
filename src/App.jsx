@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react';
-import { LayoutGroup, MotionConfig, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'framer-motion';
 import useAudioEngine from './hooks/useAudioEngine.js';
 import moods from './audio/moods.json';
 import MoodSelector from './components/MoodSelector.jsx';
@@ -13,10 +13,14 @@ import useMoodCheckin from './hooks/useMoodCheckin.js';
 import useAnalytics from './hooks/useAnalytics.js';
 import useLocalizedMoods from './hooks/useLocalizedMoods.js';
 import LanguageSelector from './components/LanguageSelector.jsx';
+import { VoiceGuideCaption, VoiceGuideToggle } from './components/VoiceGuide.jsx';
+import useVoiceGuide from './hooks/useVoiceGuide.js';
 import { useI18n } from './i18n/context.js';
 
 // Animates its position when the mood list above it changes size.
 const MotionDiv = motion.div;
+// See MoodSelector: keeps framer-motion from handing the fade to WAAPI (blink).
+const RUN_IN_JS = () => {};
 
 function getInitialMood() {
   const lastMood = localStorage.getItem('auralmood:lastMood');
@@ -38,8 +42,11 @@ function App() {
     setSleepMinutes,
     sleepEndsAt,
     playSession,
+    currentMood,
+    startGuide,
+    stopGuide,
   } = useAudioEngine(moods);
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { logMoodUsage } = useAnalytics();
   const localizedMoods = useLocalizedMoods(moods);
   const mood = localizedMoods[selectedMood] || localizedMoods.calm;
@@ -47,6 +54,13 @@ function App() {
   // Focus on the playing mood. The engine only reports "stopped" once the
   // fade-out ends, so leave focus as soon as Stop is pressed instead.
   const isFocused = isPlaying && !isStopping;
+  const voiceGuide = useVoiceGuide({
+    active: isFocused,
+    guideId: moods[currentMood]?.guide,
+    language,
+    startGuide,
+    stopGuide,
+  });
 
   const handleMoodSelect = async (moodKey) => {
     setSelectedMood(moodKey);
@@ -93,6 +107,22 @@ function App() {
                   onSelect={handleMoodSelect}
                   focused={isFocused}
                 />
+                {/* Captions take the mood list's place while the guide speaks. */}
+                <AnimatePresence initial={false}>
+                  {voiceGuide.running && (
+                    <MotionDiv
+                      key="guide-captions"
+                      style={{ width: '100%', overflow: 'hidden' }}
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+                      onUpdate={RUN_IN_JS}
+                    >
+                      <VoiceGuideCaption text={voiceGuide.caption} />
+                    </MotionDiv>
+                  )}
+                </AnimatePresence>
               </VStack>
               <MotionDiv layout="position" transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
                 <VStack spacing={8} align="stretch">
@@ -107,6 +137,9 @@ function App() {
                   >
                     <VStack spacing={4} align="stretch">
                       <SleepTimer minutes={sleepMinutes} onChange={setSleepMinutes} endsAt={sleepEndsAt} />
+                      {moods[selectedMood]?.guide && (
+                        <VoiceGuideToggle enabled={voiceGuide.enabled} onChange={voiceGuide.setEnabled} />
+                      )}
                       <MoodCheckin prompt={checkin.prompt} onAnswer={checkin.answer} onDismiss={checkin.dismiss} />
                     </VStack>
                   </SoundScene>

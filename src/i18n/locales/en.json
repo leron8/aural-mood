@@ -31,5 +31,7 @@
   "moods.sleepy.label": "Sleepy",
   "moods.sleepy.description": "Soft rain and a slow pulse to ease into rest.",
   "moods.energized.label": "Energized",
-  "moods.energized.description": "Bright forest air with a gentle uplifting tone."
+  "moods.energized.description": "Bright forest air with a gentle uplifting tone.",
+  "guide.toggle": "Voice guide (sleep meditation)",
+  "guide.captions": "Voice guide captions"
 }
