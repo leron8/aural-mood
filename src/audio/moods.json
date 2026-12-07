@@ -209,18 +209,20 @@
     "bgImage": "radial-gradient(circle at 20% 15%, rgba(200,230,201,0.30), transparent 45%), radial-gradient(circle at 85% 80%, rgba(255,241,118,0.20), transparent 50%), linear-gradient(180deg, #1b321f 0%, #3b6b44 100%)",
     "particleColor": "#C8E6C9",
     "ambient": {
-      "source": "noise",
-      "noiseType": "pink",
-      "filterType": "bandpass",
-      "filterFrequency": 1800,
-      "volume": -16,
+      "source": "forest",
+      "volume": -12,
       "fadeIn": 3.5,
       "fadeOut": 3,
-      "lfo": {
-        "target": "filterFrequency",
-        "min": 1400,
-        "max": 2400,
-        "rate": 0.15
+      "forest": {
+        "breeze": [0.3, 1],
+        "leaves": 0.5,
+        "rustle": 0.3,
+        "birds": 0.5,
+        "birdCount": 3,
+        "songEvery": [2, 7],
+        "air": 0.15,
+        "brightness": 0.7,
+        "width": 0.8
       }
     },
     "tone": {
