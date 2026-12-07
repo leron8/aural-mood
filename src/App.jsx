@@ -13,6 +13,7 @@ import useMoodCheckin from './hooks/useMoodCheckin.js';
 import useAnalytics from './hooks/useAnalytics.js';
 import useLocalizedMoods from './hooks/useLocalizedMoods.js';
 import LanguageSelector from './components/LanguageSelector.jsx';
+import InstallApp from './components/InstallApp.jsx';
 import { useI18n } from './i18n/context.js';
 
 // Animates its position when the mood list above it changes size.
@@ -114,6 +115,7 @@ function App() {
                     {t('disclaimer')}
                   </Text>
                   <LanguageSelector />
+                  <InstallApp />
                 </VStack>
               </MotionDiv>
             </VStack>
