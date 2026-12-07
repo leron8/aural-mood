@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react';
+import { LayoutGroup, MotionConfig, motion } from 'framer-motion';
 import useAudioEngine from './hooks/useAudioEngine.js';
 import moods from './audio/moods.json';
 import MoodSelector from './components/MoodSelector.jsx';
@@ -14,6 +15,9 @@ import useLocalizedMoods from './hooks/useLocalizedMoods.js';
 import LanguageSelector from './components/LanguageSelector.jsx';
 import { useI18n } from './i18n/context.js';
 
+// Animates its position when the mood list above it changes size.
+const MotionDiv = motion.div;
+
 function getInitialMood() {
   const lastMood = localStorage.getItem('auralmood:lastMood');
   return lastMood && moods[lastMood] ? lastMood : 'calm';
@@ -22,6 +26,7 @@ function getInitialMood() {
 function App() {
   const [selectedMood, setSelectedMood] = useState(getInitialMood);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isStopping, setIsStopping] = useState(false);
   const {
     isLoading,
     isPlaying,
@@ -39,6 +44,9 @@ function App() {
   const localizedMoods = useLocalizedMoods(moods);
   const mood = localizedMoods[selectedMood] || localizedMoods.calm;
   const checkin = useMoodCheckin({ playSession, moodKey: selectedMood });
+  // Focus on the playing mood. The engine only reports "stopped" once the
+  // fade-out ends, so leave focus as soon as Stop is pressed instead.
+  const isFocused = isPlaying && !isStopping;
 
   const handleMoodSelect = async (moodKey) => {
     setSelectedMood(moodKey);
@@ -51,7 +59,12 @@ function App() {
     setIsTransitioning(true);
     try {
       if (isPlaying) {
-        await stop();
+        setIsStopping(true);
+        try {
+          await stop();
+        } finally {
+          setIsStopping(false);
+        }
       } else {
         await playMood(selectedMood);
         logMoodUsage(selectedMood);
@@ -65,32 +78,48 @@ function App() {
     <Box minH="100vh" position="relative" overflow="hidden" bg="#06121f" color="white">
       <MoodBackground moods={moods} selectedMood={selectedMood} />
       <ParticlesBackground mood={mood} moodKey={selectedMood} isPlaying={isPlaying} />
-      <Container maxW="6xl" py={{ base: 10, md: 14 }} position="relative" zIndex={2}>
-        <VStack spacing={8} align="stretch">
-          <VStack spacing={4} align="center" textAlign="center" color="white">
-            <Heading size="2xl">AuralMood</Heading>
-            <MoodSelector moods={localizedMoods} selectedMood={selectedMood} onSelect={handleMoodSelect} />
-          </VStack>
-          <SoundScene
-            mood={mood}
-            isPlaying={isPlaying}
-            onToggle={handleToggle}
-            isLoading={isLoading}
-            volume={volume}
-            onVolumeChange={setVolume}
-            isTransitioning={isTransitioning}
-          >
-            <VStack spacing={4} align="stretch">
-              <SleepTimer minutes={sleepMinutes} onChange={setSleepMinutes} endsAt={sleepEndsAt} />
-              <MoodCheckin prompt={checkin.prompt} onAnswer={checkin.answer} onDismiss={checkin.dismiss} />
+      {/* Respect the OS "reduce motion" setting; LayoutGroup lets the page below
+          glide (rather than jump) when the mood list shrinks or grows. */}
+      <MotionConfig reducedMotion="user">
+        <LayoutGroup>
+          <Container maxW="6xl" py={{ base: 10, md: 14 }} position="relative" zIndex={2}>
+            <VStack spacing={8} align="stretch">
+              {/* No spacing here: the mood selector carries its own, so it folds away cleanly. */}
+              <VStack spacing={0} align="center" textAlign="center" color="white">
+                <Heading size="2xl">AuralMood</Heading>
+                <MoodSelector
+                  moods={localizedMoods}
+                  selectedMood={selectedMood}
+                  onSelect={handleMoodSelect}
+                  focused={isFocused}
+                />
+              </VStack>
+              <MotionDiv layout="position" transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
+                <VStack spacing={8} align="stretch">
+                  <SoundScene
+                    mood={mood}
+                    isPlaying={isPlaying}
+                    onToggle={handleToggle}
+                    isLoading={isLoading}
+                    volume={volume}
+                    onVolumeChange={setVolume}
+                    isTransitioning={isTransitioning}
+                  >
+                    <VStack spacing={4} align="stretch">
+                      <SleepTimer minutes={sleepMinutes} onChange={setSleepMinutes} endsAt={sleepEndsAt} />
+                      <MoodCheckin prompt={checkin.prompt} onAnswer={checkin.answer} onDismiss={checkin.dismiss} />
+                    </VStack>
+                  </SoundScene>
+                  <Text fontSize="xs" color="whiteAlpha.700" textAlign="center" maxW="560px" mx="auto">
+                    {t('disclaimer')}
+                  </Text>
+                  <LanguageSelector />
+                </VStack>
+              </MotionDiv>
             </VStack>
-          </SoundScene>
-          <Text fontSize="xs" color="whiteAlpha.700" textAlign="center" maxW="560px" mx="auto">
-            {t('disclaimer')}
-          </Text>
-          <LanguageSelector />
-        </VStack>
-      </Container>
+          </Container>
+        </LayoutGroup>
+      </MotionConfig>
     </Box>
   );
 }
