@@ -7,6 +7,7 @@ import {
 import buildOcean from './recipes/ocean.js';
 import buildRain from './recipes/rain.js';
 import buildWind from './recipes/wind.js';
+import buildFire from './recipes/fire.js';
 
 const SILENT_DB = -80;
 const CROSSFADE_SECONDS = 2.5;
@@ -14,7 +15,7 @@ const FILE_SWAP_SECONDS = 1.5; // synth stand-in -> loaded recording
 const SLEEP_FADE_SECONDS = 45; // slow fade when the sleep timer ends
 
 // Synthesized ambiences by `ambient.source`; anything else is plain filtered noise.
-const RECIPES = { ocean: buildOcean, rain: buildRain, wind: buildWind };
+const RECIPES = { ocean: buildOcean, rain: buildRain, wind: buildWind, fire: buildFire };
 
 /*
  * Audio graph for one mood ("voice"):

@@ -102,23 +102,25 @@
   "focused": {
     "label": "Focused",
     "emoji": "💡",
-    "description": "Steady brown noise and a low, quiet tone to help you concentrate.",
+    "description": "A crackling fire and a low, quiet tone to help you concentrate.",
     "color": "#FFB300",
     "bgImage": "radial-gradient(circle at 80% 15%, rgba(255,213,79,0.25), transparent 45%), radial-gradient(circle at 10% 90%, rgba(79,195,247,0.18), transparent 50%), linear-gradient(180deg, #0f1720 0%, #2a3a52 100%)",
     "particleColor": "#FFF9C4",
     "ambient": {
-      "source": "noise",
-      "noiseType": "brown",
-      "filterType": "lowpass",
-      "filterFrequency": 700,
-      "volume": -14,
+      "source": "fire",
+      "volume": -13,
       "fadeIn": 4,
       "fadeOut": 3,
-      "lfo": {
-        "target": "filterFrequency",
-        "min": 600,
-        "max": 850,
-        "rate": 0.06
+      "fire": {
+        "crackle": 4,
+        "crackleLevel": 0.3,
+        "pops": 0.3,
+        "popEvery": [2, 9],
+        "roar": 0.6,
+        "hiss": 0.2,
+        "flicker": 0.4,
+        "brightness": 0.4,
+        "width": 0.6
       }
     },
     "tone": {
@@ -158,7 +160,7 @@
     "particleColor": "#E1BEE7",
     "ambient": {
       "source": "rain",
-      "volume": -12,
+      "volume": -13,
       "fadeIn": 5,
       "fadeOut": 4,
       "rain": {

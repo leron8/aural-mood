@@ -1,5 +1,6 @@
 import * as Tone from 'tone';
 import { MIN_GAIN, random, startScheduler } from './scheduling.js';
+import { createBurstPool } from './bursts.js';
 
 /*
  * Synthesized rain. Four layers, all through one "window" lowpass
@@ -70,14 +71,12 @@ export default function buildRain(voice, ambient) {
   const rumbleGain = track(new Tone.Gain(cfg.rumble));
   rumbleNoise.chain(rumbleFilter, rumbleGain, muffle);
 
-  // Drops: one noise source feeding a small pool of resonant "tick" channels.
-  const dropNoise = track(new Tone.Noise('white'));
-  const dropChannels = Array.from({ length: DROP_CHANNELS }, () => {
-    const filter = track(new Tone.Filter({ type: 'bandpass', frequency: 3000, Q: 1.5 }));
-    const gain = track(new Tone.Gain(MIN_GAIN));
-    const pan = track(new Tone.Panner(0));
-    dropNoise.chain(filter, gain, pan, muffle);
-    return { filter, gain, pan };
+  // Drops: short resonant "ticks" of noise.
+  const dropBurst = createBurstPool({
+    track,
+    destination: muffle,
+    size: DROP_CHANNELS,
+    filter: { type: 'bandpass', frequency: 3000, Q: 1.5 },
   });
 
   // Drips: a sine that chirps upward, like a drop hitting a puddle.
@@ -102,21 +101,15 @@ export default function buildRain(voice, ambient) {
   };
 
   let nextDrop = 0;
-  let dropIndex = 0;
   const scheduleDrop = (t, intensity) => {
-    const ch = dropChannels[dropIndex++ % DROP_CHANNELS];
     // Mostly small, quiet drops with the odd bigger one.
     const size = Math.random() ** 2;
-    const amp = Math.max(
-      MIN_GAIN * 2,
-      DROP_GAIN * cfg.dropLevel * (0.25 + 0.75 * size) * (0.5 + intensity / 2)
-    );
-    const decay = 0.008 + size * 0.03;
-    ch.filter.frequency.setValueAtTime(random(1800, 6000) * (1.2 - size * 0.5), t);
-    ch.pan.pan.setValueAtTime(random(-cfg.width, cfg.width), t);
-    ch.gain.gain.setValueAtTime(MIN_GAIN, t);
-    ch.gain.gain.linearRampToValueAtTime(amp, t + 0.002);
-    ch.gain.gain.exponentialRampToValueAtTime(MIN_GAIN, t + 0.002 + decay);
+    dropBurst(t, {
+      frequency: random(1800, 6000) * (1.2 - size * 0.5),
+      amp: DROP_GAIN * cfg.dropLevel * (0.25 + 0.75 * size) * (0.5 + intensity / 2),
+      decay: 0.008 + size * 0.03,
+      pan: random(-cfg.width, cfg.width),
+    });
   };
 
   let nextDrip = 0;
@@ -135,7 +128,6 @@ export default function buildRain(voice, ambient) {
 
   washNoise.start();
   rumbleNoise.start();
-  dropNoise.start();
   dripChannels.forEach(({ osc }) => osc.start());
 
   track(
