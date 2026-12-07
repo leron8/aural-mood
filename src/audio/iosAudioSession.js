@@ -13,13 +13,12 @@
  * "playback" audio is exclusive: when another app (e.g. a WhatsApp voice
  * note) starts audio, iOS interrupts ours. We must then let go completely
  * (see releasePlaybackAudioSession) or both apps can end up silent.
+ *
+ * The silent element plays on every platform, not just iOS: browsers only
+ * route media keys, lock-screen controls and earphone gestures (Media
+ * Session API, see useMediaControls) to a page with a playing media element;
+ * Web Audio alone usually doesn't count.
  */
-
-const isIOS =
-  typeof navigator !== 'undefined' &&
-  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    // iPadOS reports itself as a Mac
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 let silentAudio = null;
 let pausingOnPurpose = false;
@@ -30,10 +29,13 @@ export function onPlaybackInterrupted(handler) {
   interruptionHandler = handler;
 }
 
-/** One second of 8-bit mono silence as a WAV blob URL. */
+/**
+ * Ten seconds of 8-bit mono silence as a WAV blob URL (~80 KB). Some browsers
+ * (Chrome on Android) ignore very short media for the media notification.
+ */
 function createSilentWavUrl() {
   const sampleRate = 8000;
-  const samples = sampleRate;
+  const samples = sampleRate * 10;
   const buffer = new ArrayBuffer(44 + samples);
   const view = new DataView(buffer);
   const writeString = (offset, text) =>
@@ -67,8 +69,6 @@ export function enablePlaybackAudioSession() {
     }
   }
 
-  if (!isIOS) return;
-
   if (!silentAudio) {
     silentAudio = document.createElement('audio');
     silentAudio.src = createSilentWavUrl();
@@ -81,6 +81,7 @@ export function enablePlaybackAudioSession() {
         pausingOnPurpose = false;
         return;
       }
+      // iOS (another app took the audio) or Android (lost audio focus, e.g. a call).
       interruptionHandler?.();
     });
   }

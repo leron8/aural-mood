@@ -12,6 +12,7 @@ import MoodCheckin from './components/MoodCheckin.jsx';
 import useMoodCheckin from './hooks/useMoodCheckin.js';
 import useAnalytics from './hooks/useAnalytics.js';
 import useLocalizedMoods from './hooks/useLocalizedMoods.js';
+import useMediaControls from './hooks/useMediaControls.js';
 import LanguageSelector from './components/LanguageSelector.jsx';
 import { useI18n } from './i18n/context.js';
 
@@ -56,6 +57,8 @@ function App() {
   };
 
   const handleToggle = async () => {
+    // Media keys and Space can fire mid-fade; one transition at a time.
+    if (isTransitioning || isLoading) return;
     setIsTransitioning(true);
     try {
       if (isPlaying) {
@@ -73,6 +76,20 @@ function App() {
       setIsTransitioning(false);
     }
   };
+
+  // Next/previous mood, for earphone gestures and media keys while playing.
+  const moodKeys = Object.keys(moods);
+  const stepMood = (step) => {
+    const index = moodKeys.indexOf(selectedMood);
+    handleMoodSelect(moodKeys[(index + step + moodKeys.length) % moodKeys.length]);
+  };
+  useMediaControls({
+    isPlaying,
+    title: `${mood.emoji} ${mood.label}`,
+    onToggle: handleToggle,
+    onNext: () => stepMood(1),
+    onPrevious: () => stepMood(-1),
+  });
 
   return (
     <Box minH="100vh" position="relative" overflow="hidden" bg="#06121f" color="white">
