@@ -31,6 +31,7 @@ const RECIPES = {
  *        or: Noise -> Filter (synth) -> Volume(level) -┤
  *                                                     ├-> Volume(fader) -> master -> speakers
  *   tone:    Oscillator           -> Volume(level) ---┘
+ *            (or a Gain swept by a volume LFO, see buildVolumeLfo)
  *
  * When a mood has `ambient.soundUrl`, the file is looped. Until it has
  * loaded, or if it fails to load, the synthesized noise plays instead, so
@@ -40,6 +41,23 @@ const RECIPES = {
  * `fader`. Fades and crossfades only touch the fader, so an LFO can't
  * override a fade-out (that used to leave tones audible after Stop).
  */
+
+/**
+ * A gain stage that an LFO sweeps between `lfo.min` and `lfo.max` dB.
+ *
+ * The LFO can't drive a Volume node directly: when a signal is connected to a
+ * parameter, Tone first resets that parameter to 0, and on a decibel
+ * parameter 0 means full volume, so the sweep ended up on top of 0 dB (a
+ * -34 dB tone played at almost full scale). A linear gain resets to silence
+ * instead, so the LFO alone sets the level.
+ */
+function buildVolumeLfo(voice, lfo) {
+  const gain = voice.track(new Tone.Gain(0));
+  const mod = voice.track(new Tone.LFO(lfo.rate, Tone.dbToGain(lfo.min), Tone.dbToGain(lfo.max)));
+  mod.connect(gain.gain);
+  mod.start();
+  return { gain, nodes: [gain, mod] };
+}
 
 function safelyDispose(node) {
   if (!node) return;
@@ -169,18 +187,25 @@ export default class SoundEngine {
         rolloff: -12,
       })
     );
-    const level = voice.track(new Tone.Volume(ambient.synthVolume ?? ambient.volume ?? -18));
-    noise.chain(filter, level, voice.fader);
-    const lfos = [];
-    if (ambient.lfo) {
+    const lfoNodes = [];
+    let swell = null;
+    if (ambient.lfo?.target === 'volume') {
+      // The LFO sets the level (min..max dB); `level` stays at 0 dB for crossfades.
+      const volumeLfo = buildVolumeLfo(voice, ambient.lfo);
+      swell = volumeLfo.gain;
+      lfoNodes.push(...volumeLfo.nodes);
+    } else if (ambient.lfo?.target === 'filterFrequency') {
       const lfo = voice.track(new Tone.LFO(ambient.lfo.rate, ambient.lfo.min, ambient.lfo.max));
-      if (ambient.lfo.target === 'filterFrequency') lfo.connect(filter.frequency);
-      else if (ambient.lfo.target === 'volume') lfo.connect(level.volume);
+      lfo.connect(filter.frequency);
       lfo.start();
-      lfos.push(lfo);
+      lfoNodes.push(lfo);
     }
+    const level = voice.track(
+      new Tone.Volume(swell ? 0 : (ambient.synthVolume ?? ambient.volume ?? -18))
+    );
+    noise.chain(filter, ...(swell ? [swell] : []), level, voice.fader);
     noise.start();
-    return { level, nodes: [noise, filter, level, ...lfos] };
+    return { level, nodes: [noise, filter, level, ...lfoNodes] };
   }
 
   /** Recorded ambience: a looped file, with the synth as a stand-in until it loads. */
@@ -234,13 +259,17 @@ export default class SoundEngine {
       const osc = voice.track(
         new Tone.Oscillator({ type: tone.type || 'sine', frequency: tone.frequency || 440 })
       );
-      const toneLevel = voice.track(new Tone.Volume(tone.volume ?? -28));
-      osc.chain(toneLevel, voice.fader);
-      if (tone.lfo) {
-        const lfo = voice.track(new Tone.LFO(tone.lfo.rate, tone.lfo.min, tone.lfo.max));
-        if (tone.lfo.target === 'frequency') lfo.connect(osc.frequency);
-        else if (tone.lfo.target === 'volume') lfo.connect(toneLevel.volume);
-        lfo.start();
+      if (tone.lfo?.target === 'volume') {
+        // The LFO sets the tone's level (min..max dB) instead of `tone.volume`.
+        osc.chain(buildVolumeLfo(voice, tone.lfo).gain, voice.fader);
+      } else {
+        const toneLevel = voice.track(new Tone.Volume(tone.volume ?? -28));
+        osc.chain(toneLevel, voice.fader);
+        if (tone.lfo?.target === 'frequency') {
+          const lfo = voice.track(new Tone.LFO(tone.lfo.rate, tone.lfo.min, tone.lfo.max));
+          lfo.connect(osc.frequency);
+          lfo.start();
+        }
       }
       osc.start();
     }
