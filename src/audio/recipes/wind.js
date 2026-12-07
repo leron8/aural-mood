@@ -13,9 +13,12 @@ import { random, startScheduler } from './scheduling.js';
  * picks up, softer and lower as it settles. Each swell has a random strength
  * and stereo position, and the two bands drift separately, so it never loops.
  *
- * With `breathe: [inSeconds, outSeconds]` the swells follow a slow breathing
- * pace (rise while breathing in, settle while breathing out), slightly
- * randomized so it still sounds like wind. Without it, gusts come at random.
+ * With `breathe: [inSeconds, outSeconds]` the swells follow a steady breathing
+ * pace (rise while breathing in, settle while breathing out); only how strong
+ * each swell gets varies, so it still sounds like wind. Each phase is also
+ * written to `voice.breath` ({ start, end, phase: 'in' | 'out' } in
+ * AudioContext time) so the on-screen breathing pacer can follow the wind.
+ * Without `breathe`, gusts come at random.
  *
  * Tunable from moods.json `ambient.wind` (all optional):
  *   breathe    [in, out] seconds, or null for random gusts  default null
@@ -104,13 +107,16 @@ export default function buildWind(voice, ambient) {
 
   let cursor = 0;
   let rising = true;
+  if (cfg.breathe) voice.breath = [];
   const scheduleSwell = (t) => {
     let length;
     let amount;
     if (cfg.breathe) {
       const [inhale, exhale] = cfg.breathe;
-      length = (rising ? inhale : exhale) * random(0.9, 1.1);
+      // Exact lengths: a breathing pace has to be steady to follow.
+      length = rising ? inhale : exhale;
       amount = rising ? random(...cfg.strength) : random(...cfg.calm);
+      voice.breath.push({ start: t, end: t + length, phase: rising ? 'in' : 'out' });
       rising = !rising;
     } else {
       length = random(...cfg.gustLength);
@@ -142,6 +148,8 @@ export default function buildWind(voice, ambient) {
           rising = true;
         }
         while (cursor < until) cursor += scheduleSwell(cursor);
+        // Forget phases that are over.
+        if (voice.breath) voice.breath = voice.breath.filter((phase) => phase.end > now);
       },
     })
   );

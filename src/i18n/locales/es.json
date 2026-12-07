@@ -31,5 +31,8 @@
   "moods.sleepy.label": "Sueño",
   "moods.sleepy.description": "Lluvia suave y un pulso lento para entrar en descanso.",
   "moods.energized.label": "Energía",
-  "moods.energized.description": "Aire luminoso de bosque con un tono suave que te levanta el ánimo."
+  "moods.energized.description": "Aire luminoso de bosque con un tono suave que te levanta el ánimo.",
+  "breath.label": "Guía de respiración",
+  "breath.in": "Inhala",
+  "breath.out": "Exhala"
 }
