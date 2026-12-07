@@ -56,18 +56,19 @@
     "bgImage": "radial-gradient(circle at 15% 20%, rgba(255,138,101,0.28), transparent 45%), radial-gradient(circle at 85% 75%, rgba(144,164,174,0.30), transparent 50%), linear-gradient(180deg, #1c2a37 0%, #4b5765 100%)",
     "particleColor": "#FFCCBC",
     "ambient": {
-      "source": "noise",
-      "noiseType": "white",
-      "filterType": "highpass",
-      "filterFrequency": 500,
-      "volume": -16,
-      "fadeIn": 3.5,
+      "source": "wind",
+      "volume": -12,
+      "fadeIn": 4,
       "fadeOut": 3,
-      "lfo": {
-        "target": "filterFrequency",
-        "min": 500,
-        "max": 1500,
-        "rate": 0.16
+      "wind": {
+        "breathe": [4, 6],
+        "strength": [0.6, 0.9],
+        "calm": [0.15, 0.3],
+        "pitch": 400,
+        "whistle": 0.3,
+        "rustle": 0.1,
+        "air": 0.15,
+        "width": 0.7
       }
     },
     "tone": {
