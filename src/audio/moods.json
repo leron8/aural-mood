@@ -151,23 +151,23 @@
   "sleepy": {
     "label": "Sleepy",
     "emoji": "🌙",
-    "description": "Slow pulse and warm waves to ease into rest.",
+    "description": "Soft rain and a slow pulse to ease into rest.",
     "color": "#9575CD",
-    "bgImage": "linear-gradient(180deg, rgba(2, 6, 13, 0.82) 0%, rgba(27, 20, 60, 0.7) 100%)",
+    "bgImage": "linear-gradient(180deg, #030810 0%, #151333 100%)",
     "particleColor": "#E1BEE7",
     "ambient": {
-      "source": "noise",
-      "noiseType": "pink",
-      "filterType": "lowpass",
-      "filterFrequency": 600,
-      "volume": -20,
+      "source": "rain",
+      "volume": -12,
       "fadeIn": 5,
       "fadeOut": 4,
-      "lfo": {
-        "target": "filterFrequency",
-        "min": 500,
-        "max": 750,
-        "rate": 0.05
+      "rain": {
+        "intensity": [0.45, 0.85],
+        "drops": 40,
+        "dropLevel": 0.2,
+        "drips": 0.08,
+        "brightness": 0.3,
+        "rumble": 0.2,
+        "width": 0.8
       }
     },
     "tone": {

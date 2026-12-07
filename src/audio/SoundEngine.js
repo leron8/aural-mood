@@ -5,11 +5,15 @@ import {
   releasePlaybackAudioSession,
 } from './iosAudioSession.js';
 import buildOcean from './recipes/ocean.js';
+import buildRain from './recipes/rain.js';
 
 const SILENT_DB = -80;
 const CROSSFADE_SECONDS = 2.5;
 const FILE_SWAP_SECONDS = 1.5; // synth stand-in -> loaded recording
 const SLEEP_FADE_SECONDS = 45; // slow fade when the sleep timer ends
+
+// Synthesized ambiences by `ambient.source`; anything else is plain filtered noise.
+const RECIPES = { ocean: buildOcean, rain: buildRain };
 
 /*
  * Audio graph for one mood ("voice"):
@@ -139,9 +143,10 @@ export default class SoundEngine {
     return this.buffers.get(url);
   }
 
-  /** Synthesized ambience, chosen by `ambient.source` ("ocean" or plain "noise"). */
+  /** Synthesized ambience, chosen by `ambient.source` (see RECIPES). */
   #buildSynthAmbient(voice, ambient) {
-    if (ambient.source === 'ocean') return buildOcean(voice, ambient);
+    const recipe = RECIPES[ambient.source];
+    if (recipe) return recipe(voice, ambient);
     return this.#buildNoiseAmbient(voice, ambient);
   }
 

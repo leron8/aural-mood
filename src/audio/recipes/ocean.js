@@ -1,4 +1,5 @@
 import * as Tone from 'tone';
+import { MIN_GAIN, random, startScheduler } from './scheduling.js';
 
 /*
  * Synthesized ocean waves. Three layers, mixed into one `level` node:
@@ -31,11 +32,8 @@ const DEFAULTS = {
 };
 
 const TROUGH = 0.07; // body level between waves (never fully silent)
-const MIN_GAIN = 0.0001; // exponential ramps can't reach 0
 const LOOKAHEAD_SECONDS = 60; // how far ahead waves are scheduled
 const PUMP_MS = 10000; // how often more waves are scheduled
-
-const random = (min, max) => min + Math.random() * (max - min);
 
 /**
  * Build the ocean into `voice` (see SoundEngine#buildVoice).
@@ -108,33 +106,22 @@ export default function buildOcean(voice, ambient) {
     return period;
   };
 
-  let scheduledUntil = Tone.now() + 0.1;
-  let timer = null;
-  let stopped = false;
-  const pump = () => {
-    if (stopped || voice.disposed) return;
-    const now = Tone.now();
-    // After a long pause (context suspended, timers frozen) start again from now.
-    if (scheduledUntil < now) scheduledUntil = now + 0.1;
-    while (scheduledUntil < now + LOOKAHEAD_SECONDS) {
-      scheduledUntil += scheduleWave(scheduledUntil);
-    }
-    timer = setTimeout(pump, PUMP_MS);
-  };
-
   bodyNoise.start();
   foamNoise.start();
   rumbleNoise.start();
-  pump();
 
-  // Listed with the audio nodes so voice teardown (or a file swap) stops it too.
-  track({
-    stop() {
-      stopped = true;
-      clearTimeout(timer);
-    },
-    dispose() {},
-  });
+  let scheduledUntil = 0;
+  track(
+    startScheduler(voice, {
+      lookahead: LOOKAHEAD_SECONDS,
+      intervalMs: PUMP_MS,
+      fill(now, until) {
+        // After a long pause (context suspended, timers frozen) start again from now.
+        if (scheduledUntil < now) scheduledUntil = now + 0.1;
+        while (scheduledUntil < until) scheduledUntil += scheduleWave(scheduledUntil);
+      },
+    })
+  );
 
   return { level, nodes };
 }
