@@ -16,12 +16,17 @@ import { random, startScheduler } from './scheduling.js';
  * With `breathe: [inSeconds, outSeconds]` the swells follow a steady breathing
  * pace (rise while breathing in, settle while breathing out); only how strong
  * each swell gets varies, so it still sounds like wind. Each phase is also
- * written to `voice.breath` ({ start, end, phase: 'in' | 'out' } in
- * AudioContext time) so the on-screen breathing pacer can follow the wind.
- * Without `breathe`, gusts come at random.
+ * written to `voice.breath` ({ start, end, phase: 'ready' | 'in' | 'out' |
+ * 'rest' } in AudioContext time) so the on-screen breathing pacer can follow
+ * the wind. It opens with `intro` seconds to get ready, and after every
+ * `breathCycles` breaths comes a `rest` of normal breathing; in both the wind
+ * wanders in soft random gusts. Without `breathe`, gusts come at random.
  *
  * Tunable from moods.json `ambient.wind` (all optional):
  *   breathe    [in, out] seconds, or null for random gusts  default null
+ *   intro      seconds to get ready before the first breath  default 10
+ *   breathCycles  guided breaths before each rest            default 6
+ *   rest       seconds of normal breathing (0 = no rests)   default 30
  *   gustLength [min, max] seconds per change (random mode)  default [3, 9]
  *   strength   [min, max] 0..1, how strong swells get      default [0.25, 0.9]
  *   calm       [min, max] 0..1, level between swells        default [0.1, 0.3]
@@ -34,6 +39,9 @@ import { random, startScheduler } from './scheduling.js';
 
 const DEFAULTS = {
   breathe: null,
+  intro: 10,
+  breathCycles: 6,
+  rest: 30,
   gustLength: [3, 9],
   strength: [0.25, 0.9],
   calm: [0.1, 0.3],
@@ -107,16 +115,44 @@ export default function buildWind(voice, ambient) {
 
   let cursor = 0;
   let rising = true;
+  let breaths = 0; // guided breaths since the last rest
+  let starting = true; // the get-ready intro comes first
   if (cfg.breathe) voice.breath = [];
+
+  /** No guided breathing: soft gusts at their own pace, settling by the end. */
+  const scheduleFree = (t, seconds, phase) => {
+    const end = t + seconds;
+    let at = t;
+    while (at < end) {
+      const gust = random(...cfg.gustLength);
+      // Stretch the last gust to the end rather than leave a sliver.
+      const last = end - (at + gust) < cfg.gustLength[0];
+      const length = last ? end - at : gust;
+      moveTo(at + length, last ? random(...cfg.calm) : random(cfg.calm[1], cfg.strength[0]));
+      at += length;
+    }
+    voice.breath.push({ start: t, end, phase });
+    return seconds;
+  };
+
   const scheduleSwell = (t) => {
     let length;
     let amount;
     if (cfg.breathe) {
+      if (starting) {
+        starting = false;
+        if (cfg.intro > 0) return scheduleFree(t, cfg.intro, 'ready');
+      }
+      if (rising && cfg.rest > 0 && breaths >= cfg.breathCycles) {
+        breaths = 0;
+        return scheduleFree(t, cfg.rest, 'rest');
+      }
       const [inhale, exhale] = cfg.breathe;
       // Exact lengths: a breathing pace has to be steady to follow.
       length = rising ? inhale : exhale;
       amount = rising ? random(...cfg.strength) : random(...cfg.calm);
       voice.breath.push({ start: t, end: t + length, phase: rising ? 'in' : 'out' });
+      if (!rising) breaths += 1;
       rising = !rising;
     } else {
       length = random(...cfg.gustLength);
@@ -146,6 +182,8 @@ export default function buildWind(voice, ambient) {
             p.setValueAtTime(p.getValueAtTime(cursor), cursor);
           }
           rising = true;
+          breaths = 0;
+          starting = true;
         }
         while (cursor < until) cursor += scheduleSwell(cursor);
         // Forget phases that are over.

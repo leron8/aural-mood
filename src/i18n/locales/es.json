@@ -34,5 +34,10 @@
   "moods.energized.description": "Aire luminoso de bosque con un tono suave que te levanta el ánimo.",
   "breath.label": "Guía de respiración",
   "breath.in": "Inhala",
-  "breath.out": "Exhala"
+  "breath.out": "Exhala",
+  "breath.ready": "Prepárate",
+  "breath.readyHint": "Acomódate. Empezaremos con unas respiraciones lentas, siguiendo el viento.",
+  "breath.rest": "Respira normal",
+  "breath.restHint": "Descansa un momento. La respiración guiada volverá en breve.",
+  "breath.soon": "Prepárate para inhalar"
 }

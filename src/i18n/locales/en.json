@@ -34,5 +34,10 @@
   "moods.energized.description": "Bright forest air with a gentle uplifting tone.",
   "breath.label": "Breathing guide",
   "breath.in": "Breathe in",
-  "breath.out": "Breathe out"
+  "breath.out": "Breathe out",
+  "breath.ready": "Get ready",
+  "breath.readyHint": "Get comfortable. We'll start with a few slow breaths, following the wind.",
+  "breath.rest": "Breathe normally",
+  "breath.restHint": "Rest for a moment. The guided breathing will come back.",
+  "breath.soon": "Get ready to breathe in"
 }
