@@ -15,6 +15,8 @@ import useLocalizedMoods from './hooks/useLocalizedMoods.js';
 import useMediaControls from './hooks/useMediaControls.js';
 import LanguageSelector from './components/LanguageSelector.jsx';
 import InstallApp from './components/InstallApp.jsx';
+import BreathingPacer from './components/BreathingPacer.jsx';
+import Fold from './components/Fold.jsx';
 import { useI18n } from './i18n/context.js';
 
 // Animates its position when the mood list above it changes size.
@@ -40,6 +42,7 @@ function App() {
     setSleepMinutes,
     sleepEndsAt,
     playSession,
+    getBreath,
   } = useAudioEngine(moods);
   const { t } = useI18n();
   const { logMoodUsage } = useAnalytics();
@@ -49,6 +52,8 @@ function App() {
   // Focus on the playing mood. The engine only reports "stopped" once the
   // fade-out ends, so leave focus as soon as Stop is pressed instead.
   const isFocused = isPlaying && !isStopping;
+  // Moods whose wind follows a breathing pace get a visual pacer while playing.
+  const breathes = Boolean(moods[selectedMood]?.ambient.wind?.breathe);
 
   const handleMoodSelect = async (moodKey) => {
     setSelectedMood(moodKey);
@@ -111,6 +116,10 @@ function App() {
                   onSelect={handleMoodSelect}
                   focused={isFocused}
                 />
+                {/* Takes the mood list's place while a breathing mood plays. */}
+                <Fold show={isFocused && breathes} id="breathing-pacer" width="100%">
+                  <BreathingPacer getBreath={getBreath} color={mood.color} />
+                </Fold>
               </VStack>
               <MotionDiv layout="position" transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
                 <VStack spacing={8} align="stretch">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import SoundEngine from '../audio/SoundEngine.js';
 
 const STORAGE_KEY = 'auralmood:volume';
@@ -106,6 +106,9 @@ export default function useAudioEngine(moodData) {
     }
   };
 
+  // Read every animation frame by the breathing pacer, so not React state.
+  const getBreath = useCallback(() => engineRef.current?.getBreath() ?? null, []);
+
   return {
     isLoading,
     currentMood,
@@ -118,5 +121,6 @@ export default function useAudioEngine(moodData) {
     playSession,
     playMood,
     stop,
+    getBreath,
   };
 }

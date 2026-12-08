@@ -323,6 +323,21 @@ export default class SoundEngine {
     if (!previous) this.#armSleepTimer();
   }
 
+  /**
+   * Where the playing mood is in its breathing rhythm, for the visual pacer:
+   * { phase: 'in' | 'out', progress: 0..1, seconds } or null when the mood
+   * doesn't breathe (only wind with `breathe` does, see recipes/wind.js).
+   */
+  getBreath() {
+    const phases = this.voice?.breath;
+    if (!phases) return null;
+    const now = Tone.getContext().currentTime;
+    const current = phases.find((phase) => phase.start <= now && now < phase.end);
+    if (!current) return null;
+    const seconds = current.end - current.start;
+    return { phase: current.phase, progress: (now - current.start) / seconds, seconds };
+  }
+
   /** Stop playback automatically `minutes` after play starts (0 turns it off). */
   setSleepTimer(minutes) {
     this.sleepMinutes = minutes;

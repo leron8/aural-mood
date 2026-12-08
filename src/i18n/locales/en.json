@@ -50,5 +50,8 @@
   "install.desktop.step2": "Click the install icon at the right end of the address bar (a screen with a down arrow), or open the browser menu and look for \"Install AuralMood\" (in Edge: Apps → Install this site as an app).",
   "install.desktop.step3": "Confirm with \"Install\". AuralMood will appear in your Start menu, taskbar, Dock or Launchpad.",
   "install.macSafari.step1": "In Safari (macOS Sonoma or later), open the File menu or the Share button.",
-  "install.macSafari.step2": "Choose \"Add to Dock\" and then \"Add\"."
+  "install.macSafari.step2": "Choose \"Add to Dock\" and then \"Add\".",
+  "breath.label": "Breathing guide",
+  "breath.in": "Breathe in",
+  "breath.out": "Breathe out"
 }
