@@ -62,6 +62,9 @@
       "fadeOut": 3,
       "wind": {
         "breathe": [4, 6],
+        "intro": 10,
+        "breathCycles": 6,
+        "rest": 30,
         "strength": [0.6, 0.9],
         "calm": [0.15, 0.3],
         "pitch": 400,

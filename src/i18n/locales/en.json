@@ -55,5 +55,10 @@
   "breath.in": "Breathe in",
   "breath.out": "Breathe out",
   "guide.toggle": "Voice guide (sleep meditation)",
-  "guide.captions": "Voice guide captions"
+  "guide.captions": "Voice guide captions",
+  "breath.ready": "Get ready",
+  "breath.readyHint": "Get comfortable. We'll start with a few slow breaths, following the wind.",
+  "breath.rest": "Breathe normally",
+  "breath.restHint": "Rest for a moment. The guided breathing will come back.",
+  "breath.soon": "Get ready to breathe in"
 }

@@ -55,5 +55,10 @@
   "breath.in": "Inhala",
   "breath.out": "Exhala",
   "guide.toggle": "Guía de voz (meditación para dormir)",
-  "guide.captions": "Subtítulos de la guía de voz"
+  "guide.captions": "Subtítulos de la guía de voz",
+  "breath.ready": "Prepárate",
+  "breath.readyHint": "Acomódate. Empezaremos con unas respiraciones lentas, siguiendo el viento.",
+  "breath.rest": "Respira normal",
+  "breath.restHint": "Descansa un momento. La respiración guiada volverá en breve.",
+  "breath.soon": "Prepárate para inhalar"
 }
