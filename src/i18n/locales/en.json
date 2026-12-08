@@ -53,5 +53,7 @@
   "install.macSafari.step2": "Choose \"Add to Dock\" and then \"Add\".",
   "breath.label": "Breathing guide",
   "breath.in": "Breathe in",
-  "breath.out": "Breathe out"
+  "breath.out": "Breathe out",
+  "guide.toggle": "Voice guide (sleep meditation)",
+  "guide.captions": "Voice guide captions"
 }

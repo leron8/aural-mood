@@ -1,0 +1,123 @@
+{
+  "id": "sleep",
+  "audioPath": "/guides/sleep",
+  "startDelay": 8,
+  "voices": {
+    "en": { "languageCode": "en-US", "name": "en-US-Neural2-F" },
+    "es": { "languageCode": "es-US", "name": "es-US-Neural2-A" }
+  },
+  "phrases": [
+    {
+      "id": "01",
+      "pause": 6,
+      "text": {
+        "en": "Welcome. Let the rain fall around you, and let your body settle into the bed.",
+        "es": "Te doy la bienvenida. Deja que la lluvia caiga a tu alrededor, y que tu cuerpo se acomode en la cama."
+      }
+    },
+    {
+      "id": "02",
+      "pause": 8,
+      "text": {
+        "en": "There is nothing you need to do right now. Nothing to solve, nothing to remember.",
+        "es": "No hay nada que tengas que hacer ahora. Nada que resolver, nada que recordar."
+      }
+    },
+    {
+      "id": "03",
+      "pause": 10,
+      "text": {
+        "en": "Take a slow breath in through your nose... and let it go, slowly, through your mouth.",
+        "es": "Inhala despacio por la nariz... y suelta el aire, lentamente, por la boca."
+      }
+    },
+    {
+      "id": "04",
+      "pause": 12,
+      "text": {
+        "en": "Once more. Breathe in... and breathe out, a little longer than before.",
+        "es": "Una vez más. Inhala... y exhala, un poco más largo que antes."
+      }
+    },
+    {
+      "id": "05",
+      "pause": 15,
+      "text": {
+        "en": "Now let your breathing find its own pace. You don't need to guide it anymore.",
+        "es": "Ahora deja que tu respiración encuentre su propio ritmo. Ya no necesitas guiarla."
+      }
+    },
+    {
+      "id": "06",
+      "pause": 12,
+      "text": {
+        "en": "Bring your attention to your forehead, and let it soften. Let your eyes rest, heavy in their place.",
+        "es": "Lleva tu atención a la frente, y deja que se suavice. Deja que tus ojos descansen, pesados en su lugar."
+      }
+    },
+    {
+      "id": "07",
+      "pause": 15,
+      "text": {
+        "en": "Let your jaw loosen. Your tongue rests. Your shoulders drop, away from your ears.",
+        "es": "Afloja la mandíbula. La lengua descansa. Los hombros bajan, lejos de las orejas."
+      }
+    },
+    {
+      "id": "08",
+      "pause": 15,
+      "text": {
+        "en": "Feel your arms grow heavy, from your shoulders all the way down to your fingertips.",
+        "es": "Siente cómo tus brazos se vuelven pesados, desde los hombros hasta la punta de los dedos."
+      }
+    },
+    {
+      "id": "09",
+      "pause": 15,
+      "text": {
+        "en": "Your chest rises and falls on its own, like the rain that keeps falling, without any effort.",
+        "es": "Tu pecho sube y baja por sí solo, como la lluvia que sigue cayendo, sin ningún esfuerzo."
+      }
+    },
+    {
+      "id": "10",
+      "pause": 18,
+      "text": {
+        "en": "Let that heaviness move down through your belly, your hips, your legs... all the way to your feet.",
+        "es": "Deja que esa pesadez baje por tu abdomen, tu cadera, tus piernas... hasta llegar a los pies."
+      }
+    },
+    {
+      "id": "11",
+      "pause": 20,
+      "text": {
+        "en": "If a thought comes, that's okay. Notice it, and let it drift away with the sound of the rain.",
+        "es": "Si llega un pensamiento, está bien. Obsérvalo, y deja que se aleje con el sonido de la lluvia."
+      }
+    },
+    {
+      "id": "12",
+      "pause": 20,
+      "text": {
+        "en": "Each breath out takes you a little deeper. A little softer. A little more at rest.",
+        "es": "Cada exhalación te lleva un poco más profundo. Un poco más suave. Un poco más en calma."
+      }
+    },
+    {
+      "id": "13",
+      "pause": 25,
+      "text": {
+        "en": "You are safe. The day is done. There is nothing left to carry tonight.",
+        "es": "Estás a salvo. El día terminó. Esta noche no hay nada más que cargar."
+      }
+    },
+    {
+      "id": "14",
+      "pause": 0,
+      "text": {
+        "en": "Stay here with the rain for as long as you like. Let sleep come when it's ready.",
+        "es": "Quédate aquí con la lluvia todo el tiempo que quieras. Deja que el sueño llegue cuando esté listo."
+      }
+    }
+  ]
+}

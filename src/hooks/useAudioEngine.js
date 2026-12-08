@@ -108,6 +108,12 @@ export default function useAudioEngine(moodData) {
 
   // Read every animation frame by the breathing pacer, so not React state.
   const getBreath = useCallback(() => engineRef.current?.getBreath() ?? null, []);
+  // Stable, so effects that start/stop the guide don't re-run every render.
+  const startGuide = useCallback(
+    (guide, language, onCaption) => engineRef.current?.startGuide(guide, language, onCaption),
+    []
+  );
+  const stopGuide = useCallback(() => engineRef.current?.stopGuide(), []);
 
   return {
     isLoading,
@@ -122,5 +128,7 @@ export default function useAudioEngine(moodData) {
     playMood,
     stop,
     getBreath,
+    startGuide,
+    stopGuide,
   };
 }

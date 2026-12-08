@@ -17,6 +17,8 @@ import LanguageSelector from './components/LanguageSelector.jsx';
 import InstallApp from './components/InstallApp.jsx';
 import BreathingPacer from './components/BreathingPacer.jsx';
 import Fold from './components/Fold.jsx';
+import { VoiceGuideCaption, VoiceGuideToggle } from './components/VoiceGuide.jsx';
+import useVoiceGuide from './hooks/useVoiceGuide.js';
 import { useI18n } from './i18n/context.js';
 
 // Animates its position when the mood list above it changes size.
@@ -43,8 +45,11 @@ function App() {
     sleepEndsAt,
     playSession,
     getBreath,
+    currentMood,
+    startGuide,
+    stopGuide,
   } = useAudioEngine(moods);
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { logMoodUsage } = useAnalytics();
   const localizedMoods = useLocalizedMoods(moods);
   const mood = localizedMoods[selectedMood] || localizedMoods.calm;
@@ -54,6 +59,13 @@ function App() {
   const isFocused = isPlaying && !isStopping;
   // Moods whose wind follows a breathing pace get a visual pacer while playing.
   const breathes = Boolean(moods[selectedMood]?.ambient.wind?.breathe);
+  const voiceGuide = useVoiceGuide({
+    active: isFocused,
+    guideId: moods[currentMood]?.guide,
+    language,
+    startGuide,
+    stopGuide,
+  });
 
   const handleMoodSelect = async (moodKey) => {
     setSelectedMood(moodKey);
@@ -120,6 +132,10 @@ function App() {
                 <Fold show={isFocused && breathes} id="breathing-pacer" width="100%">
                   <BreathingPacer getBreath={getBreath} color={mood.color} />
                 </Fold>
+                {/* Captions take the mood list's place while the guide speaks. */}
+                <Fold show={voiceGuide.running} id="guide-captions" width="100%">
+                  <VoiceGuideCaption text={voiceGuide.caption} />
+                </Fold>
               </VStack>
               <MotionDiv layout="position" transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
                 <VStack spacing={8} align="stretch">
@@ -134,6 +150,9 @@ function App() {
                   >
                     <VStack spacing={4} align="stretch">
                       <SleepTimer minutes={sleepMinutes} onChange={setSleepMinutes} endsAt={sleepEndsAt} />
+                      {moods[selectedMood]?.guide && (
+                        <VoiceGuideToggle enabled={voiceGuide.enabled} onChange={voiceGuide.setEnabled} />
+                      )}
                       <MoodCheckin prompt={checkin.prompt} onAnswer={checkin.answer} onDismiss={checkin.dismiss} />
                     </VStack>
                   </SoundScene>
