@@ -15,6 +15,7 @@ import useLocalizedMoods from './hooks/useLocalizedMoods.js';
 import useMediaControls from './hooks/useMediaControls.js';
 import LanguageSelector from './components/LanguageSelector.jsx';
 import InstallApp from './components/InstallApp.jsx';
+import FeedbackButton from './components/FeedbackButton.jsx';
 import BreathingPacer from './components/BreathingPacer.jsx';
 import Fold from './components/Fold.jsx';
 import { VoiceGuideCaption, VoiceGuideToggle } from './components/VoiceGuide.jsx';
@@ -167,6 +168,7 @@ function App() {
           </Container>
         </LayoutGroup>
       </MotionConfig>
+      <FeedbackButton />
     </Box>
   );
 }

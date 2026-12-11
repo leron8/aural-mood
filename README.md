@@ -43,6 +43,23 @@ npm run dev
 npm run build
 ```
 
+## Feedback emails
+
+The 💬 button (bottom corner) opens a form for comments, ideas and bug
+reports. Each one is saved to Firestore `feedback` and the `emailFeedback`
+Cloud Function (`functions/index.js`) emails it to you. One-time setup
+(needs the Blaze plan; this volume stays in the free tier):
+
+1. Turn on 2-Step Verification on the sending Gmail account, then create an
+   app password at https://myaccount.google.com/apppasswords.
+2. `cd functions && npm install`
+3. `firebase functions:secrets:set GMAIL_APP_PASSWORD` (paste the app password).
+4. `firebase deploy --only firestore:rules,functions` — the first deploy asks
+   for `GMAIL_USER` (sender) and `FEEDBACK_NOTIFY_TO` (recipient) and saves
+   them in `functions/.env.aura-tunes`.
+
+Messages are also readable in the Firebase console under Firestore → `feedback`.
+
 ## Notes
 
 - Audio is generated with Tone.js and managed through a centralized `SoundEngine`.

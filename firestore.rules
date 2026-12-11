@@ -51,5 +51,27 @@ service cloud.firestore {
             && request.resource.data.durationSeconds <= 86400)
         );
     }
+
+    // Comments, feature requests and bug reports from the feedback modal.
+    // A Cloud Function (functions/index.js) emails each new one to the owner.
+    match /feedback/{feedbackId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(
+          ['uid', 'type', 'message', 'contact', 'language', 'userAgent', 'url', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type in ['comment', 'feature', 'bug']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 4000
+        && request.resource.data.contact is string
+        && request.resource.data.contact.size() <= 200
+        && request.resource.data.language is string
+        && request.resource.data.language.size() <= 8
+        && request.resource.data.userAgent is string
+        && request.resource.data.userAgent.size() <= 400
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 300
+        && request.resource.data.createdAt == request.time;
+    }
   }
 }
